@@ -20,7 +20,8 @@ export default function Drawer({ isOpen, onClose, title, children }) {
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-40 transition-opacity" onClick={onClose} />
+      {/* Backdrop overlay with blur effect */}
+      <div className="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-40 transition-opacity" onClick={onClose} />
       <div className="fixed right-0 top-0 h-full w-full max-w-md sm:max-w-lg bg-white dark:bg-gray-900 shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-300">
         <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900">
           <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h2>
@@ -35,4 +36,4 @@ export default function Drawer({ isOpen, onClose, title, children }) {
       </div>
     </>
   );
-}
+}

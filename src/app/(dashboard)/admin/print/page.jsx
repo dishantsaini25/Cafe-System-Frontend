@@ -22,53 +22,53 @@ export default function PrintPage() {
   };
 
   const columns = [
-    { key: "id", label: "Job ID", render: (v) => <span className="font-medium text-gray-900 dark:text-white">{v}</span> },
-    { key: "type", label: "Type", render: (v) => <span className="uppercase text-[10px] font-semibold bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">{v}</span> },
-    { key: "reference", label: "Reference" },
-    { key: "time", label: "Time Added" },
-    { key: "status", label: "Status", render: (v) => <span className={`px-2 py-0.5 rounded-full text-[10px] uppercase font-semibold ${v === "Pending" ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-500" : "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-500"}`}>{v}</span> },
+    { key: "id", label: "Job ID", render: (v) => <span className="font-semibold text-xs text-gray-900 dark:text-white">{v}</span> },
+    { key: "type", label: "Type", render: (v) => <span className="uppercase text-[9px] font-semibold bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 px-2 py-0.5 rounded-sm">{v}</span> },
+    { key: "reference", label: "Reference", render: (v) => <span className="text-xs">{v}</span> },
+    { key: "time", label: "Time Added", render: (v) => <span className="text-xs text-gray-400">{v}</span> },
+    { key: "status", label: "Status", render: (v) => <span className={`px-2 py-0.5 rounded-sm text-[9px] uppercase font-bold border ${v === "Pending" ? "bg-blue-50 text-blue-700 border-blue-200/50 dark:bg-blue-955/30 dark:text-blue-400 dark:border-blue-900/30" : "bg-red-50 text-red-700 border-red-200/50 dark:bg-red-955/30 dark:text-red-400 dark:border-red-900/30"}`}>{v}</span> },
   ];
 
   const actions = (job) => (
-    <>
-      <button onClick={() => handlePrint(job.id)} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded" title="Print Now"><Printer className="w-4 h-4 text-amber-600 dark:text-amber-500" /></button>
-      <button onClick={() => setQueue(queue.filter(q => q.id !== job.id))} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded" title="Cancel Job"><Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" /></button>
-    </>
+    <div className="flex gap-1">
+      <button onClick={(e) => { e.stopPropagation(); handlePrint(job.id); }} className="p-1 hover:bg-amber-50 dark:hover:bg-amber-955/30 rounded-sm" title="Print Now"><Printer className="w-3.5 h-3.5 text-amber-600 dark:text-amber-500" /></button>
+      <button onClick={(e) => { e.stopPropagation(); setQueue(queue.filter(q => q.id !== job.id)); }} className="p-1 hover:bg-red-50 dark:hover:bg-red-955/30 rounded-sm" title="Cancel Job"><Trash2 className="w-3.5 h-3.5 text-red-600 dark:text-red-400" /></button>
+    </div>
   );
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-xl font-bold text-gray-900 dark:text-white">Print Queue</h1>
-        <button onClick={() => setDrawerOpen(true)} className="bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition-colors px-3 py-1.5 rounded-lg text-sm flex items-center gap-1 border border-gray-300 dark:border-gray-600 shadow-sm"><Settings2 className="w-4 h-4"/> Printer Settings</button>
+      <div className="flex justify-between items-center mb-2">
+        <h1 className="text-lg font-bold text-gray-900 dark:text-white">Print Queue</h1>
+        <button onClick={() => setDrawerOpen(true)} className="bg-gray-105 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-205 transition-colors px-2.5 py-1.5 rounded-sm text-xs flex items-center gap-1 border border-gray-250 dark:border-gray-700 shadow-sm font-semibold"><Settings2 className="w-3.5 h-3.5"/> Printer Settings</button>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mb-6">
+      <div className="bg-white dark:bg-gray-800 rounded-sm border border-gray-100 dark:border-gray-700 overflow-hidden mb-6 shadow-sm">
         {queue.length > 0 ? (
           <DataTable columns={columns} data={queue} actions={actions} />
         ) : (
-          <div className="p-8 text-center text-gray-500 dark:text-gray-400 text-sm">
+          <div className="p-6 text-center text-xs text-gray-500 dark:text-gray-400">
             No print jobs in the queue.
           </div>
         )}
       </div>
 
       <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title="Printer Configuration">
-        <form className="space-y-4">
+        <form className="space-y-3.5 text-xs">
           <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Thermal Printer IP / Name</label>
-            <input defaultValue="192.168.1.100" className="w-full p-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none transition-all" />
+            <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">Thermal Printer IP / Name</label>
+            <input defaultValue="192.168.1.100" className="w-full p-2 text-xs border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none transition-all" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Default Copies</label>
-            <input type="number" defaultValue="1" className="w-full p-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none transition-all" />
+            <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">Default Copies</label>
+            <input type="number" defaultValue="1" className="w-full p-2 text-xs border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none transition-all" />
           </div>
-          <div className="flex items-center gap-3 py-2">
-            <input type="checkbox" defaultChecked className="w-4 h-4 text-amber-600 rounded border-gray-300 focus:ring-amber-500" /> 
-            <span className="text-sm text-gray-700 dark:text-gray-300 font-medium">Auto-print KOT on order placement</span>
+          <div className="flex items-center gap-2 py-1">
+            <input type="checkbox" defaultChecked className="w-3.5 h-3.5 text-amber-600 rounded-sm border-gray-300 focus:ring-amber-550 focus:ring-offset-0 bg-white dark:bg-gray-700" id="autoprint" /> 
+            <label htmlFor="autoprint" className="text-gray-700 dark:text-gray-300 font-medium select-none">Auto-print KOT on order placement</label>
           </div>
-          <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-end">
-            <button type="button" onClick={() => setDrawerOpen(false)} className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-sm">Save Changes</button>
+          <div className="pt-3 border-t border-gray-200 dark:border-gray-700 flex justify-end">
+            <button type="button" onClick={() => setDrawerOpen(false)} className="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-sm font-semibold transition-colors shadow-sm">Save Changes</button>
           </div>
         </form>
       </Drawer>
