@@ -21,7 +21,7 @@ export default function AdminLayout({ children }) {
   return (
     <AuthGuard>
       <ThemeProvider>
-        <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
+        <div className="min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-200">
           <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
           <div className={`flex flex-col min-h-screen transition-all duration-200 ${sidebarOpen ? "lg:pl-64" : "lg:pl-16"}`}>
             <Header setSidebarOpen={setSidebarOpen} />
