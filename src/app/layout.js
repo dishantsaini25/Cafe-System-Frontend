@@ -8,14 +8,14 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata = {
-  title: "Cafe Admin System",
-  description: "Cafe management system for admin",
+  title: "Beanstalk Cat Café",
+  description: "Jaipur's most beloved cat café — premium brews, homemade bites, and furry friends.",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+      <body className="min-h-full flex flex-col">
         <AuthProvider>
           {children}
           <ToastContainer
