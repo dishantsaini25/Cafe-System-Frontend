@@ -33,7 +33,17 @@ export default function InvoicesPage() {
 
   useEffect(() => { fetchInvoices(); }, [fetchInvoices]);
 
-  const viewInvoice = (inv) => { setSelected(inv); setDrawerOpen(true); };
+  const viewInvoice = async (inv) => {
+    setSelected(inv);   // show drawer immediately with list data
+    setDrawerOpen(true);
+    // Then fetch full detail in background for most accurate data
+    try {
+      const full = await invoicesService.getById(inv.id);
+      setSelected(full);
+    } catch {
+      // keep using list data if getById fails
+    }
+  };
 
   const handleEmail = async (inv) => {
     const email = window.prompt("Enter customer email:");
@@ -87,37 +97,117 @@ export default function InvoicesPage() {
       <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} title="Invoice Preview">
         {selectedInvoice && (
           <div className="flex flex-col items-center">
+            {/* Thermal receipt paper style */}
             <div className="bg-white text-black w-full max-w-sm p-6 shadow border border-gray-200 font-mono text-xs leading-tight">
-              <div className="text-center mb-4">
-                <h2 className="text-base font-bold tracking-wider">CAFE SYSTEM</h2>
-                <p className="text-[10px] text-gray-500">GSTIN: {selectedInvoice.bill?.gstin || "22AAAAA0000A1Z5"}</p>
+
+              {/* Header */}
+              <div className="text-center mb-4 pb-3 border-b border-dashed border-gray-400">
+                <h2 className="text-base font-bold tracking-widest uppercase">Cafe System</h2>
+                <p className="text-[10px] text-gray-600 mt-0.5">GSTIN: 22AAAAA0000A1Z5</p>
+                {selectedInvoice.bill?.table?.number && (
+                  <p className="text-[10px] text-gray-600">Table: {selectedInvoice.bill.table.number}</p>
+                )}
               </div>
-              <div className="border-t border-b border-black py-2 mb-4 text-[10px]">
-                <div className="flex justify-between"><span>Inv: {selectedInvoice.invoiceNumber}</span><span>{new Date(selectedInvoice.createdAt).toLocaleDateString()}</span></div>
-                <div><span>Bill: {selectedInvoice.bill?.billNumber}</span></div>
+
+              {/* Invoice meta */}
+              <div className="border-b border-dashed border-gray-400 pb-3 mb-3 text-[10px] space-y-0.5">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Invoice No:</span>
+                  <span className="font-bold">{selectedInvoice.invoiceNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Bill No:</span>
+                  <span>{selectedInvoice.bill?.billNumber}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Date:</span>
+                  <span>{new Date(selectedInvoice.createdAt).toLocaleDateString("en-IN")}</span>
+                </div>
+                {selectedInvoice.bill?.paymentMode && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Payment:</span>
+                    <span className="font-bold uppercase">{selectedInvoice.bill.paymentMode}</span>
+                  </div>
+                )}
               </div>
-              <table className="w-full text-[10px] mb-4">
-                <thead><tr className="border-b border-black"><th className="text-left pb-1">Item</th><th className="text-center pb-1">Qty</th><th className="text-right pb-1">Amt</th></tr></thead>
+
+              {/* Items table */}
+              <table className="w-full text-[10px] mb-3">
+                <thead>
+                  <tr className="border-b border-gray-400">
+                    <th className="text-left pb-1 font-bold">Item</th>
+                    <th className="text-center pb-1 font-bold w-8">Qty</th>
+                    <th className="text-right pb-1 font-bold w-16">Amt</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {selectedInvoice.bill?.order?.orderItems?.map((item, i) => (
-                    <tr key={i}><td className="pt-1">{item.itemName}</td><td className="text-center pt-1">{item.quantity}</td><td className="text-right pt-1">₹{(parseFloat(item.itemPrice)*item.quantity).toFixed(0)}</td></tr>
-                  ))}
+                  {selectedInvoice.bill?.order?.orderItems?.length > 0 ? (
+                    selectedInvoice.bill.order.orderItems.map((item, i) => (
+                      <tr key={i}>
+                        <td className="pt-1.5 pr-2">{item.itemName}</td>
+                        <td className="text-center pt-1.5">{item.quantity}</td>
+                        <td className="text-right pt-1.5">₹{(parseFloat(item.itemPrice) * item.quantity).toFixed(0)}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={3} className="text-center pt-3 text-gray-400 italic text-[10px]">Loading items...</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
-              <div className="border-t border-black pt-2 space-y-1 text-[10px]">
-                <div className="flex justify-between"><span>Subtotal</span><span>₹{parseFloat(selectedInvoice.subtotal).toFixed(0)}</span></div>
-                <div className="flex justify-between"><span>CGST (2.5%)</span><span>₹{parseFloat(selectedInvoice.cgst).toFixed(0)}</span></div>
-                <div className="flex justify-between"><span>SGST (2.5%)</span><span>₹{parseFloat(selectedInvoice.sgst).toFixed(0)}</span></div>
-                <div className="flex justify-between font-bold text-xs pt-1 border-t border-black"><span>TOTAL</span><span>₹{parseFloat(selectedInvoice.total).toFixed(0)}</span></div>
+
+              {/* Totals */}
+              <div className="border-t border-dashed border-gray-400 pt-2 space-y-1 text-[10px]">
+                <div className="flex justify-between text-gray-600">
+                  <span>Subtotal</span>
+                  <span>₹{parseFloat(selectedInvoice.subtotal).toFixed(2)}</span>
+                </div>
+                {parseFloat(selectedInvoice.bill?.discount || 0) > 0 && (
+                  <div className="flex justify-between text-green-700">
+                    <span>Discount</span>
+                    <span>-₹{parseFloat(selectedInvoice.bill.discount).toFixed(2)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-gray-600">
+                  <span>CGST (2.5%)</span>
+                  <span>₹{parseFloat(selectedInvoice.cgst).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-gray-600">
+                  <span>SGST (2.5%)</span>
+                  <span>₹{parseFloat(selectedInvoice.sgst).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between font-black text-sm pt-1.5 border-t border-gray-400 mt-1">
+                  <span>TOTAL</span>
+                  <span>₹{parseFloat(selectedInvoice.total).toFixed(2)}</span>
+                </div>
               </div>
-              <div className="text-center mt-4 text-[10px]"><p>*** THANK YOU FOR VISITING ***</p></div>
+
+              {/* Footer */}
+              <div className="text-center mt-4 pt-3 border-t border-dashed border-gray-400 text-[10px] text-gray-500 space-y-0.5">
+                <p>*** THANK YOU FOR VISITING ***</p>
+                <p>Please Come Again!</p>
+                <p className="mt-1 text-[9px]">** System Generated Invoice **</p>
+              </div>
             </div>
+
+            {/* Action buttons */}
             <div className="w-full mt-4 flex gap-2">
-              <a href={invoicesService.pdfUrl(selectedInvoice.id)} target="_blank" rel="noreferrer" className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-1.5 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm">
+              <a
+                href={invoicesService.pdfUrl(selectedInvoice.id)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+              >
                 <Download className="w-3.5 h-3.5" /> Download PDF
               </a>
-              <button onClick={() => handleEmail(selectedInvoice)} disabled={emailing} className="flex-1 bg-green-600 hover:bg-green-700 text-white py-1.5 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5">
-                {emailing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />} Email
+              <button
+                onClick={() => handleEmail(selectedInvoice)}
+                disabled={emailing}
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                {emailing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                Email Invoice
               </button>
             </div>
           </div>
