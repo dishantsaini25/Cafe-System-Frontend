@@ -1,30 +1,53 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+/**
+ * cartStore — global cart state for the customer-facing menu.
+ *
+ * Persisted to localStorage via zustand/persist so the cart
+ * survives a page refresh (e.g. customer goes back and returns).
+ *
+ * Stores both:
+ *  - tableNumber  (display, e.g. "7")
+ *  - tableId      (UUID from backend, needed for order placement)
+ *  - qrCodeId     (the QR identifier, used for order security validation)
+ */
 const useCartStore = create(
   persist(
     (set, get) => ({
+      /* ── table context ── */
+      tableNumber: null,  // display number e.g. 7
+      tableId:     null,  // UUID from backend
+      qrCodeId:    null,  // from URL ?qr=...
+
+      /* ── cart items ── */
       items: [],
-      tableNumber: null,
+
+      /* ── drawer open/close ── */
       isOpen: false,
 
-      setTableNumber: (num) => set({ tableNumber: num }),
+      /* ── last placed order (for confirmation screen) ── */
+      lastOrder: null,
 
-      openCart: () => set({ isOpen: true }),
-      closeCart: () => set({ isOpen: false }),
+      /* ── setters ── */
+      setTableContext: ({ tableNumber, tableId, qrCodeId }) =>
+        set({ tableNumber, tableId, qrCodeId }),
+
+      openCart:   () => set({ isOpen: true }),
+      closeCart:  () => set({ isOpen: false }),
       toggleCart: () => set((s) => ({ isOpen: !s.isOpen })),
 
+      /* ── item management ── */
       addItem: (item) => {
-        const items = get().items;
-        const existing = items.find((i) => i.id === item.id);
+        const existing = get().items.find((i) => i.id === item.id);
         if (existing) {
           set({
-            items: items.map((i) =>
+            items: get().items.map((i) =>
               i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i
             ),
           });
         } else {
-          set({ items: [...items, { ...item, quantity: 1, note: "" }] });
+          set({ items: [...get().items, { ...item, quantity: 1, note: "" }] });
         }
       },
 
@@ -48,24 +71,26 @@ const useCartStore = create(
           items: get().items.map((i) => (i.id === id ? { ...i, note } : i)),
         }),
 
-      clearCart: () => set({ items: [] }),
+      clearCart: () => set({ items: [], lastOrder: null }),
 
+      setLastOrder: (order) => set({ lastOrder: order }),
+
+      /* ── computed helpers ── */
       get totalItems() {
-        return get().items.reduce((sum, i) => sum + i.quantity, 0);
+        return get().items.reduce((s, i) => s + i.quantity, 0);
       },
-
       get totalPrice() {
-        return get().items.reduce(
-          (sum, i) => sum + i.price * i.quantity,
-          0
-        );
+        return get().items.reduce((s, i) => s + Number(i.price) * i.quantity, 0);
       },
     }),
     {
       name: "beanstalk-cart",
       partialize: (state) => ({
-        items: state.items,
+        items:       state.items,
         tableNumber: state.tableNumber,
+        tableId:     state.tableId,
+        qrCodeId:    state.qrCodeId,
+        lastOrder:   state.lastOrder,
       }),
     }
   )
