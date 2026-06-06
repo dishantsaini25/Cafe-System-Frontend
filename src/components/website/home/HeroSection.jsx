@@ -1,420 +1,242 @@
 "use client";
-
-/**
- * HeroSection.jsx  —  Beanstalk Cat Café
- *
- * Layout:
- *   • Full-viewport section (100svh for mobile browser bar support)
- *   • Background: v1.mp4 autoplay loop (muted), poster fallback image
- *   • Dark gradient overlay — darkens more as user scrolls (GSAP scrub)
- *
- * Entrance animations (GSAP — run once on mount):
- *   badge   →  y:30 opacity:0  →  y:0 opacity:1  (delay 0.2s)
- *   line 1  →  y:80 opacity:0  →  y:0 opacity:1  (delay 0.5s, clip reveal)
- *   line 2  →  y:80 opacity:0  →  y:0 opacity:1  (delay 0.7s, clip reveal)
- *   line 3  →  y:80 opacity:0  →  y:0 opacity:1  (delay 0.9s, clip reveal)
- *   sub-p   →  y:30 opacity:0  →  y:0 opacity:1  (delay 1.1s)
- *   CTAs    →  y:20 opacity:0  →  y:0 opacity:1  (delay 1.3s)
- *   stats   →  y:20 opacity:0  →  y:0 opacity:1  (stagger 0.12s, delay 1.5s)
- *
- * Scroll animations (GSAP ScrollTrigger + Lenis scrub):
- *   video   →  yPercent 0→18  (parallax drift)
- *   overlay →  opacity 0.55→0.82
- *   text wrap →  y:0→-60 opacity:1→0  (text exits upward)
- *
- * Responsive breakpoints:
- *   mobile  (<640px) — text stacks, smaller font, compact padding
- *   tablet  (640-1023px) — medium sizing
- *   desktop (≥1024px) — full large display
- */
-
-import { useEffect, useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, MapPin, Star, Coffee } from "lucide-react";
+import { useGSAP } from "@gsap/react";
+import {
+  ArrowRight,
+  MapPin,
+  Star,
+  Coffee,
+  Volume2,
+  VolumeX,
+  PawPrint,
+  Wifi,
+  Moon,
+  Heart
+} from "lucide-react";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function HeroSection() {
-  /* ── refs ─────────────────────────────────────────────────────────────── */
-  const sectionRef  = useRef(null);
-  const videoRef    = useRef(null);
-  const overlayRef  = useRef(null);
-  const textWrapRef = useRef(null);
+  const sectionRef = useRef(null);
+  const videoRef = useRef(null);
+  const rightBlockRef = useRef(null);
+  const [isMuted, setIsMuted] = useState(true);
+  const [currentImg, setCurrentImg] = useState(1);
 
-  /* individual text element refs */
-  const badgeRef   = useRef(null);
-  const line1Ref   = useRef(null);
-  const line2Ref   = useRef(null);
-  const line3Ref   = useRef(null);
-  const subRef     = useRef(null);
-  const ctaRef     = useRef(null);
-  const statsRef   = useRef(null);
-  const scrollRef  = useRef(null);
+  const images = Array.from({ length: 8 }, (_, i) => `/${i + 1}.jpeg`);
 
   useEffect(() => {
-    /* wait one tick so Lenis is ready */
-    const raf = requestAnimationFrame(() => {
-      const ctx = gsap.context(() => {
+    const interval = setInterval(() => {
+      setCurrentImg((prev) => (prev >= 8 ? 1 : prev + 1));
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
 
-        /* ══════════════════════════════════════════════════════════════════
-           ENTRANCE  —  timeline, plays once on load
-        ══════════════════════════════════════════════════════════════════ */
-        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+  useGSAP(() => {
+    let mm = gsap.matchMedia();
 
-        /* set initial states */
-        gsap.set(
-          [badgeRef.current, subRef.current, ctaRef.current, scrollRef.current],
-          { opacity: 0, y: 30 }
-        );
-        gsap.set(
-          [line1Ref.current, line2Ref.current, line3Ref.current],
-          { opacity: 0, y: 90 }
-        );
-        gsap.set(
-          statsRef.current?.querySelectorAll(".stat-item") || [],
-          { opacity: 0, y: 24 }
-        );
+    mm.add({
+      isDesktop: "(min-width: 1024px)",
+      isMobile: "(max-width: 1023px)",
+    }, (context) => {
+      const { isDesktop } = context.conditions;
 
-        tl
-          /* badge */
-          .to(badgeRef.current, { opacity: 1, y: 0, duration: 0.7 }, 0.25)
-
-          /* headline lines — clip reveal feel */
-          .to(line1Ref.current, { opacity: 1, y: 0, duration: 0.85 }, 0.5)
-          .to(line2Ref.current, { opacity: 1, y: 0, duration: 0.85 }, 0.68)
-          .to(line3Ref.current, { opacity: 1, y: 0, duration: 0.85 }, 0.86)
-
-          /* sub paragraph */
-          .to(subRef.current, { opacity: 1, y: 0, duration: 0.7 }, 1.05)
-
-          /* CTA buttons */
-          .to(ctaRef.current, { opacity: 1, y: 0, duration: 0.65 }, 1.22)
-
-          /* stats — stagger */
-          .to(
-            statsRef.current?.querySelectorAll(".stat-item") || [],
-            { opacity: 1, y: 0, duration: 0.6, stagger: 0.12 },
-            1.4
-          )
-
-          /* scroll indicator */
-          .to(scrollRef.current, { opacity: 1, y: 0, duration: 0.5 }, 1.8);
-
-        /* ══════════════════════════════════════════════════════════════════
-           SCROLL  —  scrubbed by Lenis via gsap.ticker
-        ══════════════════════════════════════════════════════════════════ */
-
-        /* 1. Video parallax — drifts up at 18% of its height */
-        gsap.to(videoRef.current, {
-          yPercent: 18,
-          ease: "none",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: 1.6,
-          },
+      if (isDesktop) {
+        gsap.from(".hero-badge", {
+          y: -30, opacity: 0, duration: 0.8, ease: "power3.out",
         });
 
-        /* 2. Overlay darkens as user scrolls */
-        gsap.to(overlayRef.current, {
-          opacity: 0.82,
-          ease: "none",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top top",
-            end: "65% top",
-            scrub: 1,
-          },
+        gsap.from(".float-line", {
+          x: -60, 
+          opacity: 0, 
+          stagger: 0.2, 
+          duration: 1, 
+          ease: "power4.out",
         });
 
-        /* 3. Text block drifts up + fades out on scroll */
-        gsap.to(textWrapRef.current, {
-          y: -70,
-          opacity: 0,
-          ease: "none",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "15% top",
-            end: "60% top",
-            scrub: 1.2,
-          },
+        gsap.from(".hero-subtitle", {
+          opacity: 0, y: 20, delay: 0.6, duration: 1,
         });
 
-      }, sectionRef);
+        gsap.from(".hero-cta", {
+          opacity: 0, y: 20, delay: 0.9, stagger: 0.1, duration: 0.8,
+        });
 
-      return () => ctx.revert();
+        gsap.from(".visual-block", {
+          opacity: 0, x: 50, scale: 0.9, duration: 1.2, delay: 0.4, ease: "power3.out",
+        });
+      }
     });
 
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    gsap.to(videoRef.current, {
+      yPercent: 10,
+      ease: "none",
+      scrollTrigger: {
+        trigger: sectionRef.current,
+        start: "top top",
+        end: "bottom top",
+        scrub: true,
+      },
+    });
+  }, { scope: sectionRef });
+
+  const handleMove = (e) => {
+    const block = rightBlockRef.current;
+    if (!block) return;
+    const rect = block.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const rotateY = ((x / rect.width) - 0.5) * 10;
+    const rotateX = ((y / rect.height) - 0.5) * -10;
+    gsap.to(block, {
+      rotateX, rotateY, duration: 0.5,
+      transformPerspective: 1000, ease: "power2.out",
+    });
+  };
+
+  const resetTilt = () => {
+    gsap.to(rightBlockRef.current, {
+      rotateX: 0, rotateY: 0, duration: 0.8, ease: "power3.out",
+    });
+  };
 
   return (
     <section
       ref={sectionRef}
-      className="hero-section relative flex items-center overflow-hidden"
-      style={{ height: "100svh", minHeight: "600px" }}
+      className="relative min-h-screen overflow-hidden bg-[#0B0908] pt-24 pb-16 lg:pt-32 lg:pb-20" 
     >
-      {/* ────────────────────────────────────────────────────────────────
-          BACKGROUND VIDEO
-      ──────────────────────────────────────────────────────────────── */}
-      <div className="absolute inset-0 z-0 overflow-hidden">
-        <video
-          ref={videoRef}
-          src="/v1.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=1800&q=60"
-          className="will-change-transform"
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "115%",   /* extra height for parallax room */
-            objectFit: "cover",
-            objectPosition: "center",
-            marginTop: "-7.5%",
-          }}
-        />
-      </div>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(230,138,77,0.12),transparent_40%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(255,255,255,0.03),transparent_40%)]" />
 
-      {/* ────────────────────────────────────────────────────────────────
-          GRADIENT OVERLAY  (darkens on scroll via GSAP)
-      ──────────────────────────────────────────────────────────────── */}
-      <div
-        ref={overlayRef}
-        className="absolute inset-0 z-[1]"
-        style={{
-          opacity: 0.55,
-          background:
-            "linear-gradient(115deg, rgba(10,6,3,0.95) 0%, rgba(10,6,3,0.65) 50%, rgba(10,6,3,0.25) 100%)",
-        }}
-      />
+      <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-10 w-full">
+        <div className="grid lg:grid-cols-12 gap-12 items-start w-full">
+          
+          <div className="lg:col-span-5 space-y-6 mt-10 lg:mt-0">
+            <div className="hero-badge inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#E68A4D]/30 bg-[#E68A4D]/10 text-[#E68A4D] text-sm font-semibold">
+              <PawPrint size={14} />
+              Jaipur's First Cat Café
+            </div>
 
-      {/* Vignette + bottom fade */}
-      <div
-        className="absolute inset-0 z-[1] pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse 120% 80% at 30% 60%, transparent 40%, rgba(10,6,3,0.5) 100%)",
-        }}
-      />
-      <div
-        className="absolute bottom-0 left-0 right-0 z-[2] pointer-events-none"
-        style={{
-          height: "220px",
-          background: "linear-gradient(to top, #0a0603 0%, transparent 100%)",
-        }}
-      />
-
-      {/* ────────────────────────────────────────────────────────────────
-          TEXT CONTENT
-      ──────────────────────────────────────────────────────────────── */}
-      <div
-        ref={textWrapRef}
-        className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-20 sm:pt-24 will-change-transform"
-      >
-        <div className="max-w-[720px]">
-
-          {/* ── Badges ── */}
-          <div ref={badgeRef} className="flex flex-wrap gap-2 mb-7 sm:mb-9">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full text-[11px] font-bold tracking-widest uppercase px-4 py-1.5"
-              style={{
-                background: "rgba(212,98,42,0.14)",
-                border: "1px solid rgba(212,98,42,0.38)",
-                color: "#f08050",
-              }}
-            >
-              <MapPin size={10} />
-              Jaipur, India
-            </span>
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full text-[11px] font-bold tracking-widest uppercase px-3 py-1.5"
-              style={{
-                background: "rgba(58,107,70,0.14)",
-                border: "1px solid rgba(58,107,70,0.38)",
-                color: "#6aab7e",
-              }}
-            >
-              <Star size={10} className="fill-current" />
-              4.9 · Cat Café
-            </span>
-          </div>
-
-          {/* ── Headline  (3 lines, each clipped) ── */}
-          <div className="overflow-hidden mb-1.5 sm:mb-2">
-            <h1
-              ref={line1Ref}
-              className="font-bold leading-[1.04] tracking-tight text-[#f5efe6]"
-              style={{
-                fontFamily: "var(--font-playfair, serif)",
-                fontSize: "clamp(2.6rem, 7.5vw, 6.5rem)",
-              }}
-            >
-              Sip Coffee,
+            <h1 className="hero-title mt-6 text-5xl md:text-6xl xl:text-7xl font-bold leading-[1.1] text-[#F5E8D8]">
+              <span className="float-line block">Coffee</span>
+              <span className="float-line block">Tastes Better</span>
+              <span className="float-line block text-[#E68A4D]">With Cats Around.</span>
             </h1>
+
+            <p className="hero-subtitle mt-6 max-w-md text-base md:text-lg text-[#cbb8a3] leading-relaxed">
+              Beanstalk Café is Jaipur's first cat café — a cozy space where
+              specialty coffee, comfort food and resident cats come together
+              for an unforgettable experience.
+            </p>
+
+            <div className="mt-8 flex flex-wrap gap-4">
+              <Link
+                href="/menu"
+                className="hero-cta inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#E68A4D] text-black font-bold hover:scale-105 transition shadow-lg shadow-[#E68A4D]/20 text-sm"
+              >
+                <Coffee size={18} /> Explore Menu <ArrowRight size={16} />
+              </Link>
+              <Link
+                href="/contact"
+                className="hero-cta inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/15 text-white backdrop-blur-lg hover:bg-white/5 transition text-sm"
+              >
+                <MapPin size={18} /> Visit Café
+              </Link>
+            </div>
           </div>
 
-          <div className="overflow-hidden mb-1.5 sm:mb-2">
-            <h1
-              ref={line2Ref}
-              className="font-bold leading-[1.04] tracking-tight"
-              style={{
-                fontFamily: "var(--font-playfair, serif)",
-                fontSize: "clamp(2.6rem, 7.5vw, 6.5rem)",
-                background:
-                  "linear-gradient(135deg, #e8b86d 0%, #f08050 48%, #c9922a 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-              }}
-            >
-              Pet Cats.
-            </h1>
-          </div>
-
-          <div className="overflow-hidden mb-7 sm:mb-10">
-            <h1
-              ref={line3Ref}
-              className="font-bold leading-[1.04] tracking-tight text-[#a89070]"
-              style={{
-                fontFamily: "var(--font-playfair, serif)",
-                fontSize: "clamp(2.6rem, 7.5vw, 6.5rem)",
-              }}
-            >
-              Feel at Home.
-            </h1>
-          </div>
-
-          {/* ── Sub paragraph ── */}
-          <p
-            ref={subRef}
-            className="leading-relaxed mb-8 sm:mb-10 text-[#c4a882]"
-            style={{
-              fontSize: "clamp(0.95rem, 1.8vw, 1.15rem)",
-              maxWidth: "500px",
-            }}
+          <div 
+            className="visual-block relative lg:col-span-7 mt-10 lg:mt-0"
+            ref={rightBlockRef}
+            onMouseMove={handleMove}
+            onMouseLeave={resetTilt}
+            style={{ transformStyle: "preserve-3d" }}
           >
-            Jaipur's most beloved cat café — 12 resident cats, artisan brews,
-            and homemade bites in the heart of the Pink City.
-          </p>
+            <div className="absolute -inset-4 rounded-[40px] bg-[#E68A4D]/10 blur-3xl" />
 
-          {/* ── CTAs ── */}
-          <div
-            ref={ctaRef}
-            className="flex flex-wrap gap-3 sm:gap-4"
-          >
-            <Link
-              href="/table/1"
-              className="group inline-flex items-center gap-2 sm:gap-2.5 font-bold tracking-wide no-underline transition-all duration-300 rounded-full"
-              style={{
-                background: "linear-gradient(135deg, #d4622a, #f08050)",
-                color: "white",
-                boxShadow: "0 6px 30px rgba(212,98,42,0.45)",
-                padding: "clamp(12px,2vw,16px) clamp(22px,4vw,36px)",
-                fontSize: "clamp(13px,1.4vw,15px)",
-              }}
-            >
-              <Coffee size={16} />
-              Browse Menu
-              <ArrowRight
-                size={14}
-                className="group-hover:translate-x-1 transition-transform duration-300"
-              />
-            </Link>
-
-            <Link
-              href="/about"
-              className="inline-flex items-center font-bold tracking-wide no-underline transition-all duration-300 hover:bg-white/8 rounded-full"
-              style={{
-                color: "#f5efe6",
-                border: "1.5px solid rgba(245,239,230,0.28)",
-                padding: "clamp(12px,2vw,16px) clamp(22px,4vw,36px)",
-                fontSize: "clamp(13px,1.4vw,15px)",
-              }}
-            >
-              Our Story
-            </Link>
-          </div>
-
-          {/* ── Stats ── */}
-          <div
-            ref={statsRef}
-            className="flex flex-wrap gap-8 sm:gap-10 mt-12 sm:mt-16"
-          >
-            {[
-              { num: "12+", label: "Resident Cats" },
-              { num: "50+", label: "Menu Items" },
-              { num: "10k+", label: "Happy Visitors" },
-            ].map((s) => (
-              <div key={s.label} className="stat-item">
-                <p
-                  className="font-bold text-[#f5efe6]"
-                  style={{
-                    fontFamily: "var(--font-playfair, serif)",
-                    fontSize: "clamp(1.6rem, 3vw, 2.2rem)",
-                  }}
+            {/* Changed grid-cols to grid-cols-1 on mobile and grid-cols-2 on desktop */}
+            <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-4 h-auto lg:h-[420px]">
+              <div className="relative rounded-3xl overflow-hidden border border-white/10 bg-black shadow-2xl h-[300px] md:h-[400px] lg:h-full">
+                <video
+                  ref={videoRef}
+                  src="/main.mp4"
+                  autoPlay loop muted={isMuted} playsInline
+                  className="w-full h-full object-cover transition duration-700 hover:scale-110"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                <button
+                  onClick={() => setIsMuted(!isMuted)}
+                  className="absolute bottom-4 right-4 bg-black/40 border border-white/10 rounded-full p-2 backdrop-blur-md"
                 >
-                  {s.num}
-                </p>
-                <p
-                  className="mt-1 tracking-[0.22em] uppercase"
-                  style={{
-                    color: "#7c5030",
-                    fontSize: "clamp(9px, 1.1vw, 11px)",
-                  }}
-                >
-                  {s.label}
-                </p>
+                  {isMuted ? <VolumeX size={16} className="text-white" /> : <Volume2 size={16} className="text-white" />}
+                </button>
               </div>
-            ))}
+
+              {/* HIDDEN ON MOBILE, SHOWN ON DESKTOP */}
+              <div className="hidden lg:block relative rounded-3xl overflow-hidden border border-white/10 bg-white/5 shadow-2xl">
+                <div className="relative w-full h-full">
+                  {images.map((img, idx) => (
+                    <div
+                      key={idx}
+                      className={`absolute inset-0 transition-all duration-1000 ease-in-out ${
+                        currentImg === idx + 1 ? "opacity-100 scale-100" : "opacity-0 scale-110"
+                      }`}
+                    >
+                      <img src={img} alt={`Cat ${idx + 1}`} className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                      <div className="absolute bottom-4 left-4 text-white">
+                        <p className="text-[10px] font-bold uppercase tracking-widest opacity-70">Resident</p>
+                        <p className="text-xs font-medium">Cat #{idx + 1}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="absolute bottom-0 left-0 h-1 bg-[#E68A4D] transition-all duration-[3000ms] linear" 
+                     style={{ width: `${(currentImg / 8) * 100}%` }} />
+              </div>
+            </div>
+
+            <div className="absolute -top-6 -right-6 bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl px-4 py-3 shadow-xl animate-bounce-slow">
+              <div className="flex items-center gap-2 text-white">
+                <Star size={14} fill="#E68A4D" className="text-[#E68A4D]" />
+                <span className="text-sm font-bold">4.9 Rating</span>
+              </div>
+            </div>
+
+            <div className="absolute -bottom-6 -left-6 bg-[#E68A4D] rounded-2xl px-5 py-3 text-black font-bold shadow-xl animate-bounce-slow" style={{ animationDelay: '0.5s' }}>
+              🐾 Meet Our Cats
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* ────────────────────────────────────────────────────────────────
-          SCROLL INDICATOR
-      ──────────────────────────────────────────────────────────────── */}
-      <div
-        ref={scrollRef}
-        className="absolute bottom-8 sm:bottom-10 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2"
-        style={{ opacity: 0 }}
-      >
-        <span
-          className="tracking-[0.35em] uppercase"
-          style={{ color: "#7c5030", fontSize: "9px" }}
-        >
-          Scroll
-        </span>
-        {/* animated dot inside pill */}
-        <div
-          className="scroll-pill w-5 rounded-full flex items-start justify-center pt-2"
-          style={{
-            height: "36px",
-            border: "1px solid rgba(124,80,48,0.5)",
-          }}
-        >
-          <div
-            className="scroll-dot w-1 rounded-full"
-            style={{
-              height: "12px",
-              background: "#c9922a",
-              animation: "scrollBounce 1.7s ease-in-out infinite",
-            }}
-          />
+        <div className="mt-20 flex flex-wrap justify-center lg:justify-start gap-3">
+          {[
+            { text: "Resident Cats", icon: <Heart size={12} /> },
+            { text: "Signature Coffee", icon: <Coffee size={12} /> },
+            { text: "10:00 AM - 11:30 AM", icon: <Moon size={12} /> },
+            { text: "Gandhi Path", icon: <MapPin size={12} /> },
+            { text: "Pet Friendly", icon: <PawPrint size={12} /> },
+            { text: "Quiet Zone", icon: <Heart size={12} /> },
+            { text: "Free WiFi", icon: <Wifi size={12} /> },
+          ].map((item, i) => (
+            <div key={i} className="flex items-center gap-2 border border-white/5 bg-white/[0.03] rounded-xl px-4 py-2 backdrop-blur-sm transition-all hover:bg-white/[0.08] hover:border-white/20">
+              <span className="text-[#E68A4D]">{item.icon}</span>
+              <p className="text-[11px] text-[#F5E8D8]/70 font-medium">{item.text}</p>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* inline keyframe for scroll dot */}
-      <style>{`
-        @keyframes scrollBounce {
+      <style jsx>{`
+        .animate-bounce-slow {
+          animation: bounceSlow 4s ease-in-out infinite;
+        }
+        @keyframes bounceSlow {
           0%, 100% { transform: translateY(0); }
-          50%       { transform: translateY(10px); }
+          50% { transform: translateY(-15px); }
         }
       `}</style>
     </section>
