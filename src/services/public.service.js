@@ -12,7 +12,7 @@ const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
 const pub = axios.create({
   baseURL: BASE,
   headers: { "Content-Type": "application/json" },
-  timeout: 15000,
+  timeout: 35000, // Render free tier cold start can take ~30s
 });
 
 /* ── Tables ──────────────────────────────────────────────────────────────── */

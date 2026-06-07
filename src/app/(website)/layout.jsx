@@ -2,15 +2,14 @@
 
 /**
  * (website)/layout.jsx
- * Wraps every customer-facing page with:
- *  - Playfair Display + Inter fonts
- *  - Lenis smooth scroll (SmoothScroll component)
- *  - Navbar
- *  - Page transition (Framer Motion)
- *  - Sonner toast provider
+ * Wraps every customer-facing page.
+ * On the /menu QR page:
+ *   – Navbar is hidden (menu has its own compact top bar)
+ *   – Lenis is disabled (SmoothScroll handles this via usePathname)
  */
 
 import { Playfair_Display, Inter } from "next/font/google";
+import { usePathname } from "next/navigation";
 import { Toaster } from "sonner";
 import Navbar from "@/components/website/Navbar";
 import PageTransition from "@/components/website/PageTransition";
@@ -30,13 +29,19 @@ const inter = Inter({
 });
 
 export default function WebsiteLayout({ children }) {
+  const pathname = usePathname();
+  const isMenuPage = pathname === "/menu";
+
   return (
     <SmoothScroll>
       <div className={`${playfair.variable} ${inter.variable} ws`}>
-        <Navbar />
+        {/* Hide navbar on QR menu page — it has its own compact header */}
+        {!isMenuPage && <Navbar />}
+
         <PageTransition>
           <main>{children}</main>
         </PageTransition>
+
         <Toaster
           position="top-center"
           toastOptions={{

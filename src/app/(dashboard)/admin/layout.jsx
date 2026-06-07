@@ -11,18 +11,25 @@ export default function AdminLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => {
-    const handleResize = () => {
-      setSidebarOpen(window.innerWidth >= 1024);
-    };
+    const handleResize = () => setSidebarOpen(window.innerWidth >= 1024);
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Keep Render backend awake while admin panel is open
+  // Keep Render backend awake
   useEffect(() => {
     startKeepAlive();
     return () => stopKeepAlive();
+  }, []);
+
+  // Request browser notification permission for real-time order alerts
+  useEffect(() => {
+    if ("Notification" in window && Notification.permission === "default") {
+      // small delay so it doesn't feel intrusive
+      const t = setTimeout(() => Notification.requestPermission(), 3000);
+      return () => clearTimeout(t);
+    }
   }, []);
 
   return (
