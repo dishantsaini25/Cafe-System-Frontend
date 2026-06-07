@@ -14,25 +14,34 @@ export const menuService = {
   /**
    * Create — always multipart (image may be present)
    */
-  createItem: (formData)    => api.post("/menu/items", formData, {
+  createItem: (formData) => api.post("/menu/items", formData, {
     headers: { "Content-Type": "multipart/form-data" },
   }).then(r => r.data.data),
 
   /**
-   * Update — send FormData if image attached, plain JSON otherwise.
-   * This avoids multer parsing issues when there is no file.
+   * Update — always send as multipart/form-data so the image
+   * field is properly parsed by multer on the backend.
+   * Accepts either a plain FormData object (from admin page)
+   * or (id, plainData, imageFile) style call.
    */
-  updateItem: (id, data, imageFile) => {
-    if (imageFile) {
-      const fd = new FormData();
-      Object.entries(data).forEach(([k, v]) => { if (v !== undefined && v !== null) fd.append(k, v); });
-      fd.append("image", imageFile);
-      return api.put(`/menu/items/${id}`, fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      }).then(r => r.data.data);
+  updateItem: (id, dataOrFormData, imageFile) => {
+    let fd;
+
+    if (dataOrFormData instanceof FormData) {
+      // Admin page already built a FormData — use it directly
+      fd = dataOrFormData;
+    } else {
+      // Called with plain object + optional separate file
+      fd = new FormData();
+      Object.entries(dataOrFormData || {}).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) fd.append(k, v);
+      });
+      if (imageFile) fd.append("image", imageFile);
     }
-    // No image — send as JSON
-    return api.put(`/menu/items/${id}`, data).then(r => r.data.data);
+
+    return api.put(`/menu/items/${id}`, fd, {
+      headers: { "Content-Type": "multipart/form-data" },
+    }).then(r => r.data.data);
   },
 
   deleteItem:          (id) => api.delete(`/menu/items/${id}`).then(r => r.data),

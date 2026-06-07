@@ -111,13 +111,13 @@ export default function MenuPage() {
 
     try {
       if (editingItem) {
-        const updated = await menuService.updateItem(editingItem.id, body);
-        setItems((prev) => prev.map((i) => (i.id === editingItem.id ? updated : i)));
-        toast.success(`"${updated.name}" updated ✓`);
+        await menuService.updateItem(editingItem.id, body);
+        toast.success(`"${name}" updated ✓`);
+        // Refetch current page so the new imageUrl shows in the table
+        await fetchItems(currentPage);
       } else {
         await menuService.createItem(body);
         toast.success(`"${name}" added to menu ✓`);
-        // Reset to page 1 and refetch
         setCurrentPage(1);
         await fetchItems(1);
       }
