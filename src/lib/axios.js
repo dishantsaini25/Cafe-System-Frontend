@@ -9,6 +9,8 @@ const api = axios.create({
   baseURL: API_BASE,
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
+  // Render free tier cold starts can take ~30s — give it enough time
+  timeout: 35000,
 });
 
 // ── Request interceptor: attach access token ──────────────────────────────────
@@ -21,7 +23,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ── Response interceptor: refresh on 401 ─────────────────────────────────────
+// ── Response interceptor ──────────────────────────────────────────────────────
 let isRefreshing = false;
 let failedQueue  = [];
 
@@ -30,11 +32,32 @@ function processQueue(error, token = null) {
   failedQueue = [];
 }
 
+/**
+ * Auto-retry on 503 (Render cold start waking up).
+ * Waits 3s then retries once — covers the ~2-5s warm-up window.
+ */
+function shouldRetry(error, config) {
+  return (
+    error.response?.status === 503 &&
+    !config._retried503
+  );
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
 
+    // ── 503 retry (Render cold start) ──────────────────────────────────────
+    if (shouldRetry(error, original)) {
+      original._retried503 = true;
+      await sleep(4000); // wait 4s for Render to wake up
+      return api(original);
+    }
+
+    // ── 401 token refresh ──────────────────────────────────────────────────
     if (
       error.response?.status === 401 &&
       !original._retry &&
@@ -68,7 +91,6 @@ api.interceptors.response.use(
         processQueue(refreshError, null);
         Cookies.remove("accessToken");
         Cookies.remove("user");
-        // Redirect to login
         if (typeof window !== "undefined") {
           window.location.href = "/login";
         }

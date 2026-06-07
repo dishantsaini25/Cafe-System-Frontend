@@ -5,6 +5,7 @@ import Sidebar from "@/components/admin/Sidebar";
 import Header from "@/components/admin/Header";
 import { ThemeProvider } from "@/context/ThemeContext";
 import AuthGuard from "@/components/admin/AuthGuard";
+import { startKeepAlive, stopKeepAlive } from "@/lib/keepAlive";
 
 export default function AdminLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -16,6 +17,12 @@ export default function AdminLayout({ children }) {
     handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Keep Render backend awake while admin panel is open
+  useEffect(() => {
+    startKeepAlive();
+    return () => stopKeepAlive();
   }, []);
 
   return (
