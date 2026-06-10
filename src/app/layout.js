@@ -8,7 +8,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata = {
-  title: "Beanstalk Cat Café",
+  title: "Beanstalk Café",
   description: "Jaipur's most beloved cat café — premium brews, homemade bites, and furry friends.",
 };
 

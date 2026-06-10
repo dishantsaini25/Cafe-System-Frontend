@@ -24,12 +24,12 @@ const InstagramIcon = ({ size = 14 }) => (
   The local cafe/cat images serve as the best visual stand-in.
 */
 const REELS = [
-  { id:1, video:"/reel1.mp4", poster:"/1.jpeg", likes:"10.2k", url:"https://www.instagram.com/reel/DYBlW3vhLIH/" },
-  { id:2, video:"/reel2.mp4", poster:"/2.jpeg", likes:"850",   url:"https://www.instagram.com/reel/DWrHCzEjRi9/" },
-  { id:3, video:"/reel3.mp4", poster:"/3.jpeg", likes:"12.1k", url:"https://www.instagram.com/reel/DWadFnSEdUF/" },
-  { id:4, video:"/reel4.mp4", poster:"/4.jpeg", likes:"11.5k", url:"https://www.instagram.com/reel/DWRVk3HSnk5/" },
-  { id:5, video:"/reel5.mp4", poster:"/5.jpeg", likes:"59.2k", url:"https://www.instagram.com/reel/DWEgWhXE1io/" },
-  { id:6, video:"/reel6.mp4", poster:"/6.jpeg", likes:"30.1k", url:"https://www.instagram.com/reel/DRhDhiXEnZe/" },
+  { id:1, video:"/reel1.mp4", likes:"10.2k", url:"https://www.instagram.com/reel/DYBlW3vhLIH/" },
+  { id:2, video:"/reel2.mp4", likes:"850",   url:"https://www.instagram.com/reel/DWrHCzEjRi9/" },
+  { id:3, video:"/reel3.mp4", likes:"12.1k", url:"https://www.instagram.com/reel/DWadFnSEdUF/" },
+  { id:4, video:"/reel4.mp4", likes:"11.5k", url:"https://www.instagram.com/reel/DWRVk3HSnk5/" },
+  { id:5, video:"/reel5.mp4", likes:"59.2k", url:"https://www.instagram.com/reel/DWEgWhXE1io/" },
+  { id:6, video:"/reel6.mp4", likes:"30.1k", url:"https://www.instagram.com/reel/DRhDhiXEnZe/" },
 ];
 
 /* Duplicated for seamless CSS marquee */
@@ -44,27 +44,22 @@ function ReelCard({ reel }) {
       className="reel-card group relative aspect-[9/16] rounded-2xl overflow-hidden border border-white/10 bg-black block flex-shrink-0"
       style={{ width: "min(72vw, 220px)" }}
     >
-      {/* poster image — always visible, no video until hover */}
-      <img
-        src={reel.poster}
-        alt={`Instagram Reel ${reel.id}`}
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 w-full h-full object-cover"
-      />
+
 
       {/* video — loaded on hover, plays on hover, pauses on leave */}
-      <video
-        src={reel.video}
-        muted
-        loop
-        playsInline
-        preload="none"          /* no download until hover */
-        poster={reel.poster}
-        onMouseEnter={e => e.currentTarget.play().catch(() => {})}
-        onMouseLeave={e => { e.currentTarget.pause(); e.currentTarget.currentTime = 0; }}
-        className="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-      />
+     <video
+  src={reel.video}
+  muted
+  loop
+  playsInline
+  preload="metadata"
+  onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
+  onMouseLeave={(e) => {
+    e.currentTarget.pause();
+    e.currentTarget.currentTime = 0;
+  }}
+  className="absolute inset-0 w-full h-full object-cover"
+/>
 
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-70 group-hover:opacity-50 transition-opacity" />
 

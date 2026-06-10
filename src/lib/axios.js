@@ -3,7 +3,9 @@
 import axios from "axios";
 import Cookies from "js-cookie";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://cafe-system-backend-9hw2.onrender.com/api/v1";
 
 const api = axios.create({
   baseURL: API_BASE,
