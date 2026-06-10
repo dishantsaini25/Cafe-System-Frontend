@@ -13,6 +13,7 @@ import { Search, ShoppingCart, Plus, Check, AlertTriangle, RefreshCw, WifiOff, C
 import { toast } from "sonner";
 import useCartStore from "@/store/cartStore";
 import CartDrawer from "@/components/website/CartDrawer";
+import GuestInfoForm from "@/components/website/GuestInfoForm";
 import { validateQr, getPublicMenu } from "@/services/public.service";
 
 /* ── constants ── */
@@ -179,7 +180,7 @@ function MenuPageInner() {
   const qrParam    = searchParams.get("qr");
   const tableParam = searchParams.get("table");
 
-  const { setTableContext, tableNumber, items, toggleCart, isOpen } = useCartStore();
+  const { setTableContext, tableNumber, items, toggleCart, isOpen, guestInfoDone } = useCartStore();
   const totalItems = items.reduce((s,i) => s+i.quantity, 0);
   const totalPrice = items.reduce((s,i) => s+Number(i.price)*i.quantity, 0);
 
@@ -277,6 +278,11 @@ function MenuPageInner() {
     );
   }
   if (qrState === "invalid") return <InvalidQrScreen reason={qrError} />;
+
+  /* Show guest info form before menu if not filled */
+  if (qrState === "valid" && !guestInfoDone) {
+    return <GuestInfoForm tableNumber={tableNumber} onDone={() => fetchMenu()} />;
+  }
 
   return (
     <div className="flex flex-col min-h-screen" style={{ background:"#0a0603" }}>

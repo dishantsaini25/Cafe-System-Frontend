@@ -54,7 +54,7 @@ export async function placePublicOrder(payload) {
 }
 
 /**
- * Poll order status (no auth).
+ * Poll order status (no auth) — full detail for tracking page.
  * GET /orders/public/:orderNumber/status
  */
 export async function getPublicOrderStatus(orderNumber) {
