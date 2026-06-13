@@ -27,24 +27,40 @@ export default function SmoothScroll({ children }) {
     if (disabled) return;
 
     const lenis = new Lenis({
-      duration: 1.4,
+      duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: "vertical",
       smoothWheel: true,
-      wheelMultiplier: 0.9,
-      touchMultiplier: 1.5,
+      wheelMultiplier: 1.0,
+      touchMultiplier: 1.2,
     });
 
     lenisRef.current = lenis;
 
-    const tick = (time) => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    // Sync GSAP ScrollTrigger with Lenis scroll updates
     lenis.on("scroll", ScrollTrigger.update);
+
+    // Native RAF loop (more stable than GSAP ticker on tab refocus/lag)
+    let rafId;
+    function raf(time) {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    }
+    rafId = requestAnimationFrame(raf);
+
+    // ResizeObserver to handle dynamic height changes (e.g. image loads, transitions)
+    const resizeObserver = new ResizeObserver(() => {
+      lenis.resize();
+    });
+
+    if (document.body) {
+      resizeObserver.observe(document.body);
+    }
 
     return () => {
       lenis.destroy();
-      gsap.ticker.remove(tick);
+      cancelAnimationFrame(rafId);
+      resizeObserver.disconnect();
     };
   }, [disabled]);
 
