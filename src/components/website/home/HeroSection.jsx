@@ -96,7 +96,7 @@ export default function HeroSection() {
                 className="hero-cta inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#E68A4D] text-black font-bold hover:scale-105 transition shadow-lg shadow-[#E68A4D]/20 text-sm">
                 <Coffee size={18}/> Explore Menu <ArrowRight size={16}/>
               </Link>
-              <Link href="/contact"
+              <Link href="/#contact"
                 className="hero-cta inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/15 text-white backdrop-blur-lg hover:bg-white/5 transition text-sm">
                 <MapPin size={18}/> Visit Café
               </Link>

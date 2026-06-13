@@ -5,8 +5,17 @@ import DataTable from "@/components/ui/DataTable";
 import Pagination from "@/components/ui/Pagination";
 import Drawer from "@/components/ui/Drawer";
 import { invoicesService } from "@/services/invoices.service";
+import { printService } from "@/services/print.service";
 import { toast } from "react-toastify";
-import { Download, Receipt, Mail, Loader2 } from "lucide-react";
+import { Download, Receipt, Mail, Loader2, Printer } from "lucide-react";
+
+// Premium Gmail SVG Icon
+const GmailIcon = ({ className = "w-3.5 h-3.5" }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4Z" fill="white"/>
+    <path d="M22 6V18C22 19.1 21.1 20 20 20H18V8L12 12L6 8V20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H5L12 9.5L19 4H20C21.1 4 22 4.9 22 6Z" fill="#EA4335"/>
+  </svg>
+);
 
 const FILTERS = ["all","day","weekly","monthly"];
 
@@ -56,6 +65,32 @@ export default function InvoicesPage() {
     finally { setEmailing(false); }
   };
 
+  const handlePrintInvoice = async (inv) => {
+    try {
+      await printService.addJob({
+        type: "INVOICE",
+        referenceId: inv.invoiceNumber,
+        referenceType: "INVOICE",
+        copies: 1,
+        invoiceId: inv.id,
+      });
+      toast.success(`Print job enqueued for Invoice #${inv.invoiceNumber} ✓`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to add print job");
+    }
+  };
+
+  const handleGmailShare = (inv) => {
+    const email = inv.bill?.customerPhone ? "" : "";
+    const subject = encodeURIComponent(`Invoice ${inv.invoiceNumber} — Beanstalk Cat Café`);
+    const pdfUrl = invoicesService.pdfUrl(inv.id);
+    const body = encodeURIComponent(
+      `Dear Guest,\n\nThank you for dining with us at Beanstalk Cat Café!\n\nHere are your invoice details:\n- Invoice No: ${inv.invoiceNumber}\n- Bill No: ${inv.bill?.billNumber || "N/A"}\n- Date: ${new Date(inv.createdAt).toLocaleDateString()}\n- Amount Paid: ₹${parseFloat(inv.total).toFixed(0)}\n\nYou can view and download your full PDF invoice directly here:\n${pdfUrl}\n\nWe hope to see you and your friends again soon!\n\nWarm regards,\nBeanstalk Cat Café Team`
+    );
+    const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${email}&su=${subject}&body=${body}`;
+    window.open(gmailComposeUrl, "_blank");
+  };
+
   const columns = [
     { key: "invoiceNumber", label: "Invoice No", render: (v) => <span className="font-semibold text-xs">{v}</span> },
     { key: "bill",          label: "Bill ID",    render: (_, r) => <span className="text-xs text-gray-500">{r.bill?.billNumber}</span> },
@@ -65,9 +100,11 @@ export default function InvoicesPage() {
 
   const actions = (inv) => (
     <div className="flex gap-1">
-      <button onClick={(e) => { e.stopPropagation(); viewInvoice(inv); }} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm"><Receipt className="w-3.5 h-3.5 text-blue-600" /></button>
-      <a href={invoicesService.pdfUrl(inv.id)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="p-1 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-sm"><Download className="w-3.5 h-3.5 text-amber-600" /></a>
-      <button onClick={(e) => { e.stopPropagation(); handleEmail(inv); }} disabled={emailing} className="p-1 hover:bg-green-50 rounded-sm"><Mail className="w-3.5 h-3.5 text-green-600" /></button>
+      <button onClick={(e) => { e.stopPropagation(); viewInvoice(inv); }} className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm" title="View Detail"><Receipt className="w-3.5 h-3.5 text-blue-600" /></button>
+      <a href={invoicesService.pdfUrl(inv.id)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="p-1 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-sm" title="Download PDF"><Download className="w-3.5 h-3.5 text-amber-600" /></a>
+      <button onClick={(e) => { e.stopPropagation(); handlePrintInvoice(inv); }} className="p-1 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-sm" title="Print Invoice"><Printer className="w-3.5 h-3.5 text-amber-600" /></button>
+      <button onClick={(e) => { e.stopPropagation(); handleGmailShare(inv); }} className="p-1 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-sm" title="Share via Gmail"><GmailIcon className="w-3.5 h-3.5" /></button>
+      <button onClick={(e) => { e.stopPropagation(); handleEmail(inv); }} disabled={emailing} className="p-1 hover:bg-green-50 rounded-sm" title="Send Email"><Mail className="w-3.5 h-3.5 text-green-600" /></button>
     </div>
   );
 
@@ -192,23 +229,39 @@ export default function InvoicesPage() {
             </div>
 
             {/* Action buttons */}
-            <div className="w-full mt-4 flex gap-2">
-              <a
-                href={invoicesService.pdfUrl(selectedInvoice.id)}
-                target="_blank"
-                rel="noreferrer"
-                className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-colors"
-              >
-                <Download className="w-3.5 h-3.5" /> Download PDF
-              </a>
-              <button
-                onClick={() => handleEmail(selectedInvoice)}
-                disabled={emailing}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-              >
-                {emailing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
-                Email Invoice
-              </button>
+            <div className="w-full mt-4 flex flex-col gap-2">
+              <div className="flex gap-2 w-full">
+                <a
+                  href={invoicesService.pdfUrl(selectedInvoice.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" /> Download PDF
+                </a>
+                <button
+                  onClick={() => handlePrintInvoice(selectedInvoice)}
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Print Invoice
+                </button>
+              </div>
+              <div className="flex gap-2 w-full">
+                <button
+                  onClick={() => handleGmailShare(selectedInvoice)}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <GmailIcon className="w-3.5 h-3.5" /> Gmail Share
+                </button>
+                <button
+                  onClick={() => handleEmail(selectedInvoice)}
+                  disabled={emailing}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-sm text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  {emailing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5" />}
+                  Email (Auto)
+                </button>
+              </div>
             </div>
           </div>
         )}
