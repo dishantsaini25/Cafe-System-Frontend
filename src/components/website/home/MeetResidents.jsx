@@ -1,5 +1,6 @@
 "use client";
 import { useRef } from "react";
+import Image from "next/image";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -19,9 +20,11 @@ function CatCard({ cat }) {
   return (
     <div className="cat-card group relative rounded-[32px] overflow-hidden bg-white/[0.03] border border-white/10 hover:border-[#E68A4D]/50 hover:shadow-[0_0_30px_rgba(230,138,77,0.15)] transition-all duration-500 flex-shrink-0">
       <div className="relative h-72 overflow-hidden">
-        <img src={cat.img} alt={cat.name}
-          loading="lazy" decoding="async"
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+        <Image src={cat.img} alt={cat.name}
+          fill
+          sizes="(max-width: 768px) 72vw, (max-width: 1024px) 320px, 280px"
+          loading="lazy"
+          className="object-cover transition-transform duration-700 group-hover:scale-110" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0908] via-transparent to-transparent" />
         <div className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center border border-white/10 text-white group-hover:text-red-400 transition-colors">
           <Heart size={18} className="group-hover:fill-current transition-all" />
@@ -62,7 +65,7 @@ export default function MeetResidents() {
   const allCats = [...CATS, ...CATS];
 
   return (
-    <section ref={sectionRef} className="relative py-28 bg-[#0B0908] overflow-hidden">
+    <section id="residents" ref={sectionRef} className="relative py-28 bg-[#0B0908] overflow-hidden">
       {/* ambient glows */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full opacity-20 pointer-events-none">
         <div className="absolute top-20 left-10 w-64 h-64 bg-[#E68A4D] rounded-full blur-[120px]" />

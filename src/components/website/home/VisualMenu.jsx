@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ShoppingBag, Coffee, Cake, Pizza } from "lucide-react";
@@ -39,10 +40,12 @@ function MenuItem({ item, index }) {
   return (
     <div className="menu-item group relative rounded-[28px] overflow-hidden bg-white/[0.03] border border-white/10 hover:border-[#E68A4D]/50 hover:-translate-y-2 transition-all duration-500 flex-shrink-0">
       <div className="relative h-56 sm:h-64 overflow-hidden">
-        <img src={item.img} alt={item.name}
-          loading={index === 0 ? "eager" : "lazy"}
-          decoding="async"
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+        <Image src={item.img} alt={item.name}
+          fill
+          sizes="(max-width: 768px) 75vw, (max-width: 1024px) 300px, 250px"
+          priority={index === 0}
+          loading={index === 0 ? undefined : "lazy"}
+          className="object-cover transition-transform duration-700 group-hover:scale-110" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0B0908] via-transparent to-transparent" />
       </div>
       <div className="p-5">
@@ -75,7 +78,7 @@ export default function VisualMenu() {
   const allItems = [...items, ...items];
 
   return (
-    <section className="relative py-28 bg-[#0B0908] overflow-hidden">
+    <section id="menu" className="relative py-28 bg-[#0B0908] overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
         {/* header */}
         <div className="text-center mb-16">

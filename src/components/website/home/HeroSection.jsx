@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -137,13 +138,14 @@ export default function HeroSection() {
                   {IMAGES.map((img, idx) => (
                     <div key={idx}
                       className={`absolute inset-0 transition-opacity duration-1000 ${currentImg === idx ? "opacity-100" : "opacity-0"}`}>
-                      <img
+                      <Image
                         src={img}
                         alt={`Beanstalk Cat ${idx + 1}`}
-                        /* first image eager, rest lazy */
-                        loading={idx === 0 ? "eager" : "lazy"}
-                        decoding="async"
-                        className="w-full h-full object-cover"
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 350px"
+                        priority={idx === 0}
+                        loading={idx === 0 ? undefined : "lazy"}
+                        className="object-cover"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                       <div className="absolute bottom-4 left-4 text-white">

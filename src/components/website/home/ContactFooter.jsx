@@ -53,7 +53,7 @@ export default function ContactFooter() {
   }, { scope: sectionRef });
 
   return (
-    <footer ref={sectionRef} className="relative bg-[#0B0908] pt-28 pb-10 overflow-hidden">
+    <footer id="contact" ref={sectionRef} className="relative bg-[#0B0908] pt-28 pb-10 overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
         
         <div className="grid lg:grid-cols-2 gap-20 mb-32">

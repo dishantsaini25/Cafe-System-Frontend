@@ -40,7 +40,7 @@ export default function TheSoul() {
   }, { scope: sectionRef });
 
   return (
-    <section ref={sectionRef} className="relative py-28 bg-[#0B0908] overflow-hidden">
+    <section id="soul" ref={sectionRef} className="relative py-28 bg-[#0B0908] overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
 

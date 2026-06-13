@@ -46,13 +46,13 @@ function ReelCard({ reel }) {
     >
 
 
-      {/* video — loaded on hover, plays on hover, pauses on leave */}
      <video
   src={reel.video}
   muted
   loop
   playsInline
-  preload="metadata"
+  preload="none"
+  poster={`/${reel.id}.jpeg`}
   onMouseEnter={(e) => e.currentTarget.play().catch(() => {})}
   onMouseLeave={(e) => {
     e.currentTarget.pause();
@@ -103,7 +103,7 @@ export default function InstaReels() {
   }, { scope: sectionRef });
 
   return (
-    <section ref={sectionRef} className="relative py-28 bg-[#0B0908] overflow-hidden">
+    <section id="reels" ref={sectionRef} className="relative py-28 bg-[#0B0908] overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 lg:px-10">
         {/* header */}
         <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
