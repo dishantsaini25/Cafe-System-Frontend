@@ -19,10 +19,10 @@ export default function CartDrawer() {
     clearCart, setLastOrder,
   } = useCartStore();
 
-  const [placing,      setPlacing]      = useState(false);
-  const [confirming,   setConfirming]   = useState(false); // double-confirm modal
-  const [confirmed,    setConfirmed]    = useState(false); // success screen
-  const [orderData,    setOrderData]    = useState(null);  // returned order
+  const [placing,    setPlacing]    = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmed,  setConfirmed]  = useState(false);
+  const [orderData,  setOrderData]  = useState(null);
 
   const totalPrice = items.reduce((s, i) => s + Number(i.price) * i.quantity, 0);
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);

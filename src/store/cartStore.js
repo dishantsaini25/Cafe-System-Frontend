@@ -1,62 +1,82 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+/**
+ * cartStore
+ *
+ * PERSISTED fields (survive page close/reopen):
+ *   - items, tableNumber, tableId, qrCodeId
+ *   - sessionId        → lets returning customer reconnect without re-filling form
+ *   - customerName     → pre-fills form for returning customers
+ *   - customerPhone    → pre-fills form for returning customers
+ *   - memberCount      → pre-fills form
+ *   - lastOrder        → tracking info after order placed
+ *
+ * NOT PERSISTED:
+ *   - guestInfoDone    → always false on fresh load; set true only after
+ *                        successful checkIn. This forces re-verification
+ *                        every time the page loads.
+ *   - isOpen           → drawer state, never persisted
+ */
 const useCartStore = create(
   persist(
     (set, get) => ({
-      /* table context */
-      tableNumber: null,
-      tableId:     null,
-      qrCodeId:    null,
-      sessionId:   null,   // from /tables/check-in response
+      /* table */
+      tableNumber:   null,
+      tableId:       null,
+      qrCodeId:      null,
+      sessionId:     null,
 
-      /* guest info */
+      /* guest info — persisted so returning customers skip the form */
       customerName:  null,
       customerPhone: null,
       memberCount:   1,
+
+      /* session flag — NOT persisted, must be re-validated every load */
       guestInfoDone: false,
 
-      /* cart items */
-      items:  [],
-      isOpen: false,
-
-      /* last placed order */
+      /* cart */
+      items:     [],
+      isOpen:    false,
       lastOrder: null,
 
-      /* setters */
+      /* ── setters ── */
       setTableContext: ({ tableNumber, tableId, qrCodeId }) =>
         set({ tableNumber, tableId, qrCodeId }),
 
-      setSessionId: (sessionId) => set({ sessionId }),
+      /** Called after successful checkIn — marks session as active */
+      activateSession: ({ sessionId, customerName, customerPhone, memberCount }) =>
+        set({ sessionId, customerName, customerPhone, memberCount, guestInfoDone: true }),
 
-      setGuestInfo: ({ customerName, customerPhone, memberCount }) =>
-        set({ customerName, customerPhone, memberCount, guestInfoDone: true }),
+      /** Wipe session (admin cleared table / session mismatch) */
+      clearSession: () => set({
+        sessionId:     null,
+        guestInfoDone: false,
+        items:         [],   // clear cart too — table was reset
+      }),
 
       openCart:   () => set({ isOpen: true }),
       closeCart:  () => set({ isOpen: false }),
-      toggleCart: () => set((s) => ({ isOpen: !s.isOpen })),
+      toggleCart: () => set(s => ({ isOpen: !s.isOpen })),
 
       addItem: (item) => {
-        const existing = get().items.find((i) => i.id === item.id);
+        const existing = get().items.find(i => i.id === item.id);
         if (existing) {
-          set({ items: get().items.map((i) => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i) });
+          set({ items: get().items.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i) });
         } else {
           set({ items: [...get().items, { ...item, quantity: 1, note: "" }] });
         }
       },
 
-      removeItem: (id) => set({ items: get().items.filter((i) => i.id !== id) }),
-
+      removeItem:     (id)           => set({ items: get().items.filter(i => i.id !== id) }),
       updateQuantity: (id, quantity) => {
-        if (quantity < 1) set({ items: get().items.filter((i) => i.id !== id) });
-        else set({ items: get().items.map((i) => i.id === id ? { ...i, quantity } : i) });
+        if (quantity < 1) set({ items: get().items.filter(i => i.id !== id) });
+        else set({ items: get().items.map(i => i.id === id ? { ...i, quantity } : i) });
       },
-
       updateNote: (id, note) =>
-        set({ items: get().items.map((i) => (i.id === id ? { ...i, note } : i)) }),
+        set({ items: get().items.map(i => i.id === id ? { ...i, note } : i) }),
 
-      clearCart: () => set({ items: [], lastOrder: null }),
-
+      clearCart:    () => set({ items: [], lastOrder: null }),
       setLastOrder: (order) => set({ lastOrder: order }),
     }),
     {
@@ -66,12 +86,12 @@ const useCartStore = create(
         tableNumber:   state.tableNumber,
         tableId:       state.tableId,
         qrCodeId:      state.qrCodeId,
-        sessionId:     state.sessionId,
-        customerName:  state.customerName,
+        sessionId:     state.sessionId,       // persisted — reconnect on return
+        customerName:  state.customerName,    // persisted — skip form for regulars
         customerPhone: state.customerPhone,
         memberCount:   state.memberCount,
-        guestInfoDone: state.guestInfoDone,
         lastOrder:     state.lastOrder,
+        // guestInfoDone intentionally NOT here
       }),
     }
   )
