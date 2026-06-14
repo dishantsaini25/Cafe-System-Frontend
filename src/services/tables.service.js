@@ -12,6 +12,8 @@ export const tablesService = {
   updateStatus: (id, status)        => api.patch(`/tables/${id}/status`, { status }).then(r => r.data.data),
   regenerateQr: (id)                => api.post(`/tables/${id}/qr`).then(r => r.data.data),
   linkQr: (tableId, qrCodeId)       => api.post("/tables/link-qr", { tableId, qrCodeId }).then(r => r.data.data),
+  /** Admin: clear table session + mark FREE */
+  checkOut: (id)                    => api.post(`/tables/${id}/checkout`).then(r => r.data.data),
 
   /**
    * Returns a URL with the access token as a query param so the browser

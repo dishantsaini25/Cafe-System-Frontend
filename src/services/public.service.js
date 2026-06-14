@@ -20,11 +20,23 @@ const pub = axios.create({
 /**
  * Validate a QR code and get the table details.
  * GET /tables/qr/:qrCodeId
- * Returns: { id, number, capacity, area, status, ... }
+ * Returns: { id, number, capacity, area, status, isOccupied, hasSession }
  */
 export async function validateQr(qrCodeId) {
   const { data } = await pub.get(`/tables/qr/${qrCodeId}`);
-  return data.data; // { id, number, capacity, area, status, qrCodeId }
+  return data.data;
+}
+
+/**
+ * Check in a guest to a table — generates a sessionId.
+ * POST /tables/check-in
+ * Body: { qrCodeId, tableId }
+ * Returns: { sessionId, tableId, tableNumber }
+ * Throws 409 if table already occupied by another session.
+ */
+export async function checkInGuest({ qrCodeId, tableId }) {
+  const { data } = await pub.post("/tables/check-in", { qrCodeId, tableId });
+  return data.data; // { sessionId, tableId, tableNumber }
 }
 
 /* ── Menu ────────────────────────────────────────────────────────────────── */

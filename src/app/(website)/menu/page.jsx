@@ -180,7 +180,7 @@ function MenuPageInner() {
   const qrParam    = searchParams.get("qr");
   const tableParam = searchParams.get("table");
 
-  const { setTableContext, tableNumber, items, toggleCart, isOpen, guestInfoDone } = useCartStore();
+  const { setTableContext, tableNumber, tableId, qrCodeId, items, toggleCart, isOpen, guestInfoDone, sessionId } = useCartStore();
   const totalItems = items.reduce((s,i) => s+i.quantity, 0);
   const totalPrice = items.reduce((s,i) => s+Number(i.price)*i.quantity, 0);
 
@@ -281,7 +281,14 @@ function MenuPageInner() {
 
   /* Show guest info form before menu if not filled */
   if (qrState === "valid" && !guestInfoDone) {
-    return <GuestInfoForm tableNumber={tableNumber} onDone={() => fetchMenu()} />;
+    return (
+      <GuestInfoForm
+        tableNumber={tableNumber}
+        tableId={tableId}
+        qrCodeId={qrCodeId}
+        onDone={() => fetchMenu()}
+      />
+    );
   }
 
   return (

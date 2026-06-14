@@ -13,7 +13,7 @@ import { placePublicOrder } from "@/services/public.service";
 export default function CartDrawer() {
   const {
     items, isOpen, closeCart,
-    tableNumber, tableId, qrCodeId,
+    tableNumber, tableId, qrCodeId, sessionId,
     customerName, customerPhone, memberCount,
     updateQuantity, removeItem, updateNote,
     clearCart, setLastOrder,
@@ -31,9 +31,10 @@ export default function CartDrawer() {
 
   /* ── Step 1: open confirm modal ── */
   const handlePlaceOrderClick = () => {
-    if (!items.length)          { toast.error("Cart is empty!"); return; }
-    if (!tableId || !qrCodeId)  { toast.error("Table session expired. Please rescan QR."); return; }
-    if (!customerName)          { toast.error("Please fill your details first."); return; }
+    if (!items.length)         { toast.error("Cart is empty!"); return; }
+    if (!tableId || !qrCodeId) { toast.error("Table session expired. Please rescan QR."); return; }
+    if (!sessionId)            { toast.error("Session expired. Please rescan the QR code."); return; }
+    if (!customerName)         { toast.error("Please fill your details first."); return; }
     setConfirming(true);
   };
 
@@ -45,6 +46,7 @@ export default function CartDrawer() {
       const order = await placePublicOrder({
         tableId,
         qrCodeId,
+        sessionId,
         customerName,
         customerPhone: customerPhone || undefined,
         memberCount:   memberCount   || 1,

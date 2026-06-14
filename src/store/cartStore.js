@@ -8,12 +8,13 @@ const useCartStore = create(
       tableNumber: null,
       tableId:     null,
       qrCodeId:    null,
+      sessionId:   null,   // from /tables/check-in response
 
-      /* guest info (collected before menu opens) */
+      /* guest info */
       customerName:  null,
       customerPhone: null,
       memberCount:   1,
-      guestInfoDone: false,   // true once form is submitted
+      guestInfoDone: false,
 
       /* cart items */
       items:  [],
@@ -25,6 +26,8 @@ const useCartStore = create(
       /* setters */
       setTableContext: ({ tableNumber, tableId, qrCodeId }) =>
         set({ tableNumber, tableId, qrCodeId }),
+
+      setSessionId: (sessionId) => set({ sessionId }),
 
       setGuestInfo: ({ customerName, customerPhone, memberCount }) =>
         set({ customerName, customerPhone, memberCount, guestInfoDone: true }),
@@ -63,6 +66,7 @@ const useCartStore = create(
         tableNumber:   state.tableNumber,
         tableId:       state.tableId,
         qrCodeId:      state.qrCodeId,
+        sessionId:     state.sessionId,
         customerName:  state.customerName,
         customerPhone: state.customerPhone,
         memberCount:   state.memberCount,
