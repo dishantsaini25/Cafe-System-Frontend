@@ -82,6 +82,25 @@ const useCartStore = create(
     }),
     {
       name: "beanstalk-cart",
+      version: 2,   // ← bumped from 1 → 2: clears all old stored customer data
+      migrate: (persistedState, version) => {
+        // On version mismatch — return clean slate so fresh form shows
+        if (version < 2) {
+          return {
+            items:         [],
+            tableNumber:   null,
+            tableId:       null,
+            qrCodeId:      null,
+            sessionId:     null,
+            customerName:  null,
+            customerPhone: null,
+            customerEmail: null,
+            memberCount:   1,
+            lastOrder:     null,
+          };
+        }
+        return persistedState;
+      },
       partialize: (state) => ({
         items:         state.items,
         tableNumber:   state.tableNumber,
