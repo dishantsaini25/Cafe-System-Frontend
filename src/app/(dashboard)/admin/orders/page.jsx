@@ -15,6 +15,7 @@ import {
   Eye, Check, Play, CheckCircle, ShoppingBag, XCircle,
   Loader2, Plus, Minus, Trash2, ShoppingCart, Search,
   CreditCard, Banknote, Smartphone, Wallet, Receipt,
+  Phone, History, X, PackagePlus, User,
 } from "lucide-react";
 
 const STATUS_BADGE = {
@@ -52,6 +53,16 @@ export default function OrdersPage() {
   const [paymentMode, setPaymentMode]       = useState("CASH");
   const [discount, setDiscount]             = useState("");
   const [generatingBill, setGeneratingBill] = useState(false);
+
+  // ── Add-on items (cigarettes, water, etc. — not in menu) ─────────────────
+  const [addOnItems, setAddOnItems] = useState([]);  // [{ name, price, quantity }]
+
+  // ── Customer history (by phone) ───────────────────────────────────────────
+  const [historyDrawerOpen,  setHistoryDrawerOpen]  = useState(false);
+  const [historyPhone,       setHistoryPhone]        = useState("");
+  const [historySearchInput, setHistorySearchInput]  = useState("");
+  const [historyOrders,      setHistoryOrders]       = useState([]);
+  const [historyLoading,     setHistoryLoading]      = useState(false);
 
   // ── New Order ────────────────────────────────────────────────────────────
   const [newOrderOpen, setNewOrderOpen]       = useState(false);
@@ -156,11 +167,38 @@ export default function OrdersPage() {
     setBillOrder(order);
     setPaymentMode("CASH");
     setDiscount("");
+    setAddOnItems([]);
     setBillDrawerOpen(true);
   };
 
-  // ── Compute bill preview ───────────────────────────────────────────────────
-  const billSubtotal  = billOrder ? parseFloat(billOrder.subtotal || 0) : 0;
+  // ── Add-on item helpers ────────────────────────────────────────────────────
+  const addOnTotal = addOnItems.reduce((s, i) => s + (parseFloat(i.price)||0) * (parseInt(i.quantity)||1), 0);
+
+  const addBlankAddOn = () =>
+    setAddOnItems(prev => [...prev, { name: "", price: "", quantity: 1 }]);
+
+  const updateAddOn = (idx, field, val) =>
+    setAddOnItems(prev => prev.map((item, i) => i === idx ? { ...item, [field]: val } : item));
+
+  const removeAddOn = (idx) =>
+    setAddOnItems(prev => prev.filter((_, i) => i !== idx));
+
+  // ── Customer history helpers ───────────────────────────────────────────────
+  const lookupHistory = async (phone) => {
+    const p = phone.replace(/\D/g, "").slice(-10);
+    if (p.length < 10) { toast.warning("Enter a valid 10-digit number"); return; }
+    setHistoryLoading(true);
+    setHistoryOrders([]);
+    setHistoryPhone(p);
+    try {
+      const data = await ordersService.getByPhone(p);
+      setHistoryOrders(data || []);
+      if (!data?.length) toast.info("No order history found for this number");
+    } catch { toast.error("Could not fetch history"); }
+    finally { setHistoryLoading(false); }
+  };
+  // ── Compute bill preview ──────────────────────────────────────────────────
+  const billSubtotal  = (billOrder ? parseFloat(billOrder.subtotal || 0) : 0) + addOnTotal;
   const discountAmt   = discount ? (billSubtotal * parseFloat(discount)) / 100 : 0;
   const discountedSub = billSubtotal - discountAmt;
   const taxRate       = 0.05; // 5% GST — mirrors backend default
@@ -170,12 +208,22 @@ export default function OrdersPage() {
   // ── Generate bill ─────────────────────────────────────────────────────────
   const handleGenerateBill = async () => {
     if (!billOrder) return;
+    // Validate add-on items
+    const validAddOns = addOnItems.filter(i => i.name?.trim() && parseFloat(i.price) > 0);
+    const invalidAddOn = addOnItems.find(i => i.name?.trim() && !(parseFloat(i.price) > 0));
+    if (invalidAddOn) { toast.warning("Add-on items must have a name and a valid price."); return; }
+
     setGeneratingBill(true);
     try {
       const bill = await billingService.create({
         orderId:     billOrder.id,
         paymentMode: paymentMode,
         discount:    parseFloat(discount) || 0,
+        addOnItems:  validAddOns.map(i => ({
+          name:     i.name.trim(),
+          price:    parseFloat(i.price),
+          quantity: parseInt(i.quantity) || 1,
+        })),
       });
       toast.success(`✅ Bill ${bill.billNumber} created! Invoice is being generated...`);
       setBillDrawerOpen(false);
@@ -289,6 +337,10 @@ export default function OrdersPage() {
       <div className="flex justify-between items-center mb-2">
         <h1 className="text-lg font-bold text-gray-900 dark:text-white">Orders Manager</h1>
         <div className="flex gap-2">
+          <button onClick={() => { setHistorySearchInput(""); setHistoryOrders([]); setHistoryDrawerOpen(true); }}
+            className="text-xs text-gray-500 hover:text-amber-600 border border-gray-200 dark:border-gray-700 px-2.5 py-1.5 rounded-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-1">
+            <History className="w-3.5 h-3.5"/> Customer History
+          </button>
           <button onClick={fetchOrders} className="text-xs text-gray-500 hover:text-amber-600 border border-gray-200 dark:border-gray-700 px-2.5 py-1.5 rounded-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">Refresh</button>
           <button onClick={openNewOrder} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-colors">
             <ShoppingCart className="w-3.5 h-3.5"/> New Order
@@ -454,6 +506,21 @@ export default function OrdersPage() {
                 <div>
                   <p className="font-bold text-sm text-gray-900 dark:text-white">{billOrder.orderNumber}</p>
                   <p className="text-gray-500 mt-0.5">Table {billOrder.table?.number}{billOrder.customerName?` • ${billOrder.customerName}`:""}</p>
+                  {/* Customer phone from notes */}
+                  {billOrder.notes && (() => {
+                    const ph = (billOrder.notes||"").split(" | ").find(p=>p.startsWith("Phone: "))?.replace("Phone: ","");
+                    return ph && ph !== "—" ? (
+                      <div className="flex items-center gap-1 mt-1">
+                        <Phone className="w-3 h-3 text-gray-400"/>
+                        <span className="text-[11px] text-gray-500">{ph}</span>
+                        <button
+                          onClick={()=>{ setHistorySearchInput(ph.replace(/^\+91/,"")); lookupHistory(ph); setHistoryDrawerOpen(true); }}
+                          className="text-[10px] text-amber-600 hover:underline ml-1">
+                          View history
+                        </button>
+                      </div>
+                    ) : null;
+                  })()}
                 </div>
                 <span className="text-xs font-bold text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/30 px-2 py-0.5 rounded-full">SERVED</span>
               </div>
@@ -466,6 +533,55 @@ export default function OrdersPage() {
                   </li>
                 ))}
               </ul>
+            </div>
+
+            {/* Add-on items — cigarettes, water bottles, etc. */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="font-semibold text-gray-700 dark:text-gray-300">Add-On Items</label>
+                <button onClick={addBlankAddOn}
+                  className="flex items-center gap-1 text-[10px] bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800 px-2 py-1 rounded-sm font-semibold hover:bg-amber-100 transition-colors">
+                  <PackagePlus className="w-3 h-3"/> Add Item
+                </button>
+              </div>
+              <p className="text-[10px] text-gray-400 mb-2">Add items not on the menu (cigarettes, water, etc.)</p>
+              {addOnItems.length === 0 ? (
+                <p className="text-[10px] text-gray-400 italic text-center py-2 border border-dashed border-gray-200 dark:border-gray-700 rounded-sm">No add-on items</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {addOnItems.map((item, idx) => (
+                    <div key={idx} className="flex gap-1.5 items-center">
+                      <input
+                        placeholder="Item name"
+                        value={item.name}
+                        onChange={e => updateAddOn(idx, "name", e.target.value)}
+                        className="flex-1 p-1.5 border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-[11px] focus:ring-1 focus:ring-amber-500 outline-none"
+                      />
+                      <input
+                        type="number" placeholder="₹ Price" min="0" step="0.5"
+                        value={item.price}
+                        onChange={e => updateAddOn(idx, "price", e.target.value)}
+                        className="w-20 p-1.5 border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-[11px] focus:ring-1 focus:ring-amber-500 outline-none"
+                      />
+                      <input
+                        type="number" placeholder="Qty" min="1" max="50"
+                        value={item.quantity}
+                        onChange={e => updateAddOn(idx, "quantity", e.target.value)}
+                        className="w-12 p-1.5 border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white text-[11px] focus:ring-1 focus:ring-amber-500 outline-none"
+                      />
+                      <button onClick={() => removeAddOn(idx)}
+                        className="p-1.5 text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-sm">
+                        <X className="w-3.5 h-3.5"/>
+                      </button>
+                    </div>
+                  ))}
+                  {addOnTotal > 0 && (
+                    <div className="flex justify-between text-[11px] font-semibold text-amber-600 pt-1 border-t border-gray-100 dark:border-gray-800">
+                      <span>Add-ons subtotal</span><span>₹{addOnTotal.toFixed(0)}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Discount field */}
@@ -485,6 +601,7 @@ export default function OrdersPage() {
             <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg p-3 space-y-1.5">
               <p className="font-bold text-gray-800 dark:text-gray-200 pb-1.5 border-b border-gray-100 dark:border-gray-700">Bill Summary</p>
               <div className="flex justify-between text-gray-600 dark:text-gray-400"><span>Subtotal</span><span>₹{billSubtotal.toFixed(0)}</span></div>
+              {addOnTotal > 0 && <div className="flex justify-between text-amber-600 dark:text-amber-400 text-[10px]"><span>Incl. add-ons (₹{addOnTotal.toFixed(0)})</span><span></span></div>}
               {discountAmt>0&&<div className="flex justify-between text-green-600 dark:text-green-400"><span>Discount ({discount}%)</span><span>-₹{discountAmt.toFixed(0)}</span></div>}
               <div className="flex justify-between text-gray-600 dark:text-gray-400"><span>CGST (2.5%)</span><span>₹{(taxAmt/2).toFixed(0)}</span></div>
               <div className="flex justify-between text-gray-600 dark:text-gray-400"><span>SGST (2.5%)</span><span>₹{(taxAmt/2).toFixed(0)}</span></div>
@@ -539,6 +656,102 @@ export default function OrdersPage() {
             <p className="text-[10px] text-gray-400 text-center">Bill + Invoice will be auto-generated and available in Billing & Invoices sections.</p>
           </div>
         )}
+      </Drawer>
+
+      {/* ── CUSTOMER HISTORY DRAWER ───────────────────────────────────────── */}
+      <Drawer isOpen={historyDrawerOpen} onClose={()=>setHistoryDrawerOpen(false)} title="Customer Order History">
+        <div className="flex flex-col gap-4 text-xs">
+          {/* Phone search */}
+          <div>
+            <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
+              <Phone className="w-3.5 h-3.5 inline mr-1"/>Customer Mobile Number
+            </label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-[11px] font-semibold">+91</span>
+                <input
+                  type="tel" inputMode="numeric" placeholder="98765 43210"
+                  value={historySearchInput}
+                  onChange={e => setHistorySearchInput(e.target.value.replace(/\D/g,"").slice(0,10))}
+                  onKeyDown={e => e.key==="Enter" && lookupHistory(historySearchInput)}
+                  className="w-full pl-9 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none"
+                />
+              </div>
+              <button
+                onClick={() => lookupHistory(historySearchInput)}
+                disabled={historyLoading}
+                className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-sm font-semibold flex items-center gap-1 disabled:opacity-60">
+                {historyLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin"/> : <Search className="w-3.5 h-3.5"/>}
+                Search
+              </button>
+            </div>
+            <p className="text-[10px] text-gray-400 mt-1">Search orders placed via QR by this customer's phone number</p>
+          </div>
+
+          {/* Results */}
+          {historyLoading && (
+            <div className="flex justify-center py-8"><Loader2 className="w-5 h-5 text-amber-600 animate-spin"/></div>
+          )}
+
+          {!historyLoading && historyOrders.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <p className="font-semibold text-gray-700 dark:text-gray-300">
+                  <User className="w-3.5 h-3.5 inline mr-1"/>
+                  {historyOrders[0]?.customerName || "Guest"} — {historyOrders.length} order{historyOrders.length>1?"s":""}
+                </p>
+                <p className="text-[10px] text-gray-400">
+                  Total spent: ₹{historyOrders.reduce((s,o)=>s+parseFloat(o.total||0),0).toFixed(0)}
+                </p>
+              </div>
+              {historyOrders.map(order => (
+                <div key={order.id}
+                  className="border border-gray-200 dark:border-gray-700 rounded-sm p-3 bg-white dark:bg-gray-800 hover:border-amber-300 dark:hover:border-amber-700 transition-colors">
+                  <div className="flex justify-between items-start mb-1.5">
+                    <div>
+                      <span className="font-bold text-gray-900 dark:text-white">{order.orderNumber}</span>
+                      <span className="ml-2 text-gray-400">Table {order.table?.number}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="font-bold text-amber-600">₹{parseFloat(order.total||0).toFixed(0)}</span>
+                      <div className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-sm mt-0.5 inline-block ml-1 ${
+                        order.status==="CLOSED"?"bg-gray-100 text-gray-500":
+                        order.status==="CANCELLED"?"bg-red-50 text-red-500":
+                        "bg-green-50 text-green-700"}`}>
+                        {order.status}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-[10px] text-gray-500 mb-1.5">
+                    {new Date(order.createdAt).toLocaleString("en-IN",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+                  </div>
+                  <div className="space-y-0.5">
+                    {order.orderItems?.map((item,i) => (
+                      <div key={i} className="flex justify-between text-[11px]">
+                        <span className="text-gray-600 dark:text-gray-400"><span className="text-gray-400 mr-1">{item.quantity}x</span>{item.itemName}</span>
+                        <span className="text-gray-500">₹{parseFloat(item.subtotal||0).toFixed(0)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {order.bill && (
+                    <div className="mt-1.5 pt-1.5 border-t border-gray-100 dark:border-gray-700 flex justify-between text-[10px]">
+                      <span className="text-gray-400">Bill: {order.bill.billNumber}</span>
+                      <span className="uppercase font-semibold text-gray-500">{order.bill.paymentMode}</span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!historyLoading && historyOrders.length === 0 && historyPhone && (
+            <div className="text-center py-10">
+              <History className="w-8 h-8 text-gray-300 mx-auto mb-2"/>
+              <p className="text-gray-400">No orders found for +91{historyPhone}</p>
+              <p className="text-[10px] text-gray-300 mt-1">Orders placed via QR scanning will appear here</p>
+            </div>
+          )}
+        </div>
       </Drawer>
 
       {/* Confirm Cancel */}
