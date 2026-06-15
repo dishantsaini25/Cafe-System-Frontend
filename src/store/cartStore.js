@@ -82,10 +82,10 @@ const useCartStore = create(
     }),
     {
       name: "beanstalk-cart",
-      version: 2,   // ← bumped from 1 → 2: clears all old stored customer data
+      version: 3,   // bumped: forces all clients to clear old stored data
       migrate: (persistedState, version) => {
-        // On version mismatch — return clean slate so fresh form shows
-        if (version < 2) {
+        // Any version < 3 → clean slate, fresh form
+        if (version < 3) {
           return {
             items:         [],
             tableNumber:   null,
