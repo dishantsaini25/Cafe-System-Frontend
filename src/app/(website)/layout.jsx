@@ -30,13 +30,14 @@ const inter = Inter({
 
 export default function WebsiteLayout({ children }) {
   const pathname = usePathname();
-  const isMenuPage = pathname === "/menu";
+  // Hide navbar on pages that have their own full-screen header
+  const hideNavbar = pathname === "/menu" || pathname?.startsWith("/track/");
 
   return (
     <SmoothScroll>
       <div className={`${playfair.variable} ${inter.variable} ws`}>
-        {/* Hide navbar on QR menu page — it has its own compact header */}
-        {!isMenuPage && <Navbar />}
+        {/* Hide navbar on QR menu + tracking pages — they have their own top bars */}
+        {!hideNavbar && <Navbar />}
 
         <PageTransition>
           <main>{children}</main>
