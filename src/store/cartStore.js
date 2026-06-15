@@ -30,6 +30,7 @@ const useCartStore = create(
       /* guest info — persisted so returning customers skip the form */
       customerName:  null,
       customerPhone: null,
+      customerEmail: null,
       memberCount:   1,
 
       /* session flag — NOT persisted, must be re-validated every load */
@@ -45,8 +46,8 @@ const useCartStore = create(
         set({ tableNumber, tableId, qrCodeId }),
 
       /** Called after successful checkIn — marks session as active */
-      activateSession: ({ sessionId, customerName, customerPhone, memberCount }) =>
-        set({ sessionId, customerName, customerPhone, memberCount, guestInfoDone: true }),
+      activateSession: ({ sessionId, customerName, customerPhone, customerEmail, memberCount }) =>
+        set({ sessionId, customerName, customerPhone, customerEmail: customerEmail || null, memberCount, guestInfoDone: true }),
 
       /** Wipe session (admin cleared table / session mismatch) */
       clearSession: () => set({
@@ -86,9 +87,10 @@ const useCartStore = create(
         tableNumber:   state.tableNumber,
         tableId:       state.tableId,
         qrCodeId:      state.qrCodeId,
-        sessionId:     state.sessionId,       // persisted — reconnect on return
-        customerName:  state.customerName,    // persisted — skip form for regulars
+        sessionId:     state.sessionId,
+        customerName:  state.customerName,
         customerPhone: state.customerPhone,
+        customerEmail: state.customerEmail,
         memberCount:   state.memberCount,
         lastOrder:     state.lastOrder,
         // guestInfoDone intentionally NOT here

@@ -14,9 +14,9 @@
 import { useEffect, useState, useCallback, Suspense } from "react";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { RefreshCw, Clock, CheckCircle2, ChefHat, Bell, Smile, XCircle, Share2, ArrowLeft } from "lucide-react";
+import { RefreshCw, Clock, CheckCircle2, ChefHat, Bell, Smile, XCircle, Share2, ArrowLeft, History, ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import { getPublicOrderStatus } from "@/services/public.service";
+import { getPublicOrderStatus, getOrdersByEmail } from "@/services/public.service";
 
 const FALLBACK_IMG = "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=200&q=60";
 
@@ -75,8 +75,27 @@ function TrackingPageInner() {
   const [error,    setError]    = useState(false);
   const [lastPoll, setLastPoll] = useState(null);
   const [polling,  setPolling]  = useState(false);
+  const [showHistory,   setShowHistory]   = useState(false);
+  const [historyOrders, setHistoryOrders] = useState([]);
+  const [historyLoad,   setHistoryLoad]   = useState(false);
 
   const isTerminal = order && ["SERVED","CLOSED","CANCELLED"].includes(order.status);
+
+  const loadHistory = async () => {
+    if (!order?.customerEmail) return;
+    setHistoryLoad(true);
+    try {
+      const data = await getOrdersByEmail(order.customerEmail);
+      setHistoryOrders(data || []);
+      setShowHistory(true);
+    } catch { /* silent */ }
+    finally { setHistoryLoad(false); }
+  };
+
+  // Reorder link — same QR session menu URL
+  const reorderUrl = order
+    ? `${window?.location?.origin}/menu?table=${order.tableNumber}&reorder=1`
+    : null;
 
   const fetchOrder = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -307,6 +326,88 @@ function TrackingPageInner() {
             </p>
           )}
         </div>
+
+        {/* Order More + History buttons */}
+        <div className="space-y-3 mb-4">
+          {/* Order more items — only while session active (not CLOSED) */}
+          {order.status !== "CLOSED" && order.status !== "CANCELLED" && (
+            <a href={`/menu?table=${order.tableNumber}`}
+              className="flex items-center justify-center gap-2 w-full py-3.5 rounded-2xl font-bold text-sm no-underline transition-all"
+              style={{
+                background:"linear-gradient(135deg,#d4622a,#f08050)",
+                boxShadow:"0 4px 20px rgba(212,98,42,0.4)",
+                color:"white",
+              }}>
+              <ShoppingCart size={16} />
+              Order More Items
+            </a>
+          )}
+
+          {/* View order history — only if email was provided */}
+          {order.customerEmail && (
+            <button
+              onClick={loadHistory}
+              disabled={historyLoad}
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl font-semibold text-sm transition-all"
+              style={{
+                background:"rgba(255,255,255,0.05)",
+                border:"1px solid rgba(201,146,42,0.2)",
+                color:"#a89070",
+              }}>
+              {historyLoad
+                ? <><RefreshCw size={14} className="animate-spin" /> Loading history…</>
+                : <><History size={14} /> My Order History</>
+              }
+            </button>
+          )}
+        </div>
+
+        {/* Order history list */}
+        {showHistory && historyOrders.length > 0 && (
+          <div className="rounded-2xl overflow-hidden mb-4"
+            style={{ background:"rgba(255,255,255,0.04)", border:"1px solid rgba(201,146,42,0.12)" }}>
+            <div className="px-5 py-3 flex items-center justify-between"
+              style={{ borderBottom:"1px solid rgba(201,146,42,0.1)" }}>
+              <p className="text-xs font-bold tracking-widest uppercase" style={{ color:"#c9922a" }}>
+                Your Past Orders ({historyOrders.length})
+              </p>
+              <p className="text-xs" style={{ color:"#7c4a1e" }}>
+                Total: ₹{historyOrders.reduce((s,o)=>s+Number(o.total||0),0).toFixed(0)}
+              </p>
+            </div>
+            <div className="divide-y" style={{ borderColor:"rgba(201,146,42,0.08)" }}>
+              {historyOrders.map(o => (
+                <div key={o.orderId} className="px-5 py-3">
+                  <div className="flex items-start justify-between mb-1">
+                    <div>
+                      <p className="text-xs font-bold text-[#f5efe6]">{o.orderNumber}</p>
+                      <p className="text-[10px] text-[#7c4a1e] mt-0.5">
+                        {new Date(o.createdAt).toLocaleDateString("en-IN", { day:"2-digit", month:"short", year:"numeric" })}
+                        {" · "}Table {o.tableNumber}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-black" style={{ color:"#c9922a" }}>₹{Number(o.total).toFixed(0)}</p>
+                      <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${
+                        o.status==="CLOSED"     ? "bg-gray-700/50 text-gray-400" :
+                        o.status==="CANCELLED"  ? "bg-red-900/30 text-red-400" :
+                        "bg-green-900/30 text-green-400"
+                      }`}>{o.status}</span>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-[#a89070] line-clamp-1">
+                    {o.items?.map(i=>`${i.quantity}x ${i.name}`).join(", ")}
+                  </p>
+                  <a href={o.trackingUrl}
+                    className="text-[10px] no-underline mt-1 inline-block"
+                    style={{ color:"#d4622a" }}>
+                    View details →
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Beanstalk branding */}
         <div className="text-center py-6">

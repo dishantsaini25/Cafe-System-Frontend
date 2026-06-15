@@ -14,7 +14,7 @@ export default function CartDrawer() {
   const {
     items, isOpen, closeCart,
     tableNumber, tableId, qrCodeId, sessionId,
-    customerName, customerPhone, memberCount,
+    customerName, customerPhone, customerEmail, memberCount,
     updateQuantity, removeItem, updateNote,
     clearCart, setLastOrder,
   } = useCartStore();
@@ -49,6 +49,7 @@ export default function CartDrawer() {
         sessionId,
         customerName,
         customerPhone: customerPhone || undefined,
+        customerEmail: customerEmail || undefined,
         memberCount:   memberCount   || 1,
         items: items.map(i => ({
           menuItemId: i.id,

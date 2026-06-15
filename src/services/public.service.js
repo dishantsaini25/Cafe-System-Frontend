@@ -50,3 +50,14 @@ export async function getPublicOrderStatus(orderNumber) {
   const { data } = await pub.get(`/orders/public/${orderNumber}/status`);
   return data.data;
 }
+
+/**
+ * GET /orders/public/history?email=... — customer's past orders by email
+ * No auth required. Used on tracking page to show order history.
+ */
+export async function getOrdersByEmail(email) {
+  const { data } = await pub.get("/orders/public/history", {
+    params: { email },
+  });
+  return data.data;
+}
