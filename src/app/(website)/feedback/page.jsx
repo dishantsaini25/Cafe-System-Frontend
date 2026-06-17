@@ -9,7 +9,8 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Star, ChevronRight, Send, Check, Phone, User,
-         MessageSquare, ExternalLink, ArrowLeft, Loader2 } from "lucide-react";
+         MessageSquare, ExternalLink, ArrowLeft, Loader2,
+         ClipboardCheck } from "lucide-react";
 import { toast } from "sonner";
 import { reviewsPublicService } from "@/services/reviews.service";
 
@@ -54,25 +55,71 @@ function StarRating({ value, onChange, size = 40 }) {
 
 // ── Positive flow (4–5 stars) ─────────────────────────────────────────────────
 function PositiveFlow({ rating, templates, loading, onBack }) {
-  const [selected, setSelected] = useState(null);
-  const [redirecting, setRedirecting] = useState(false);
+  const [selected,   setSelected]   = useState(null);
+  const [btnState,   setBtnState]   = useState("idle"); // "idle" | "copying" | "opening"
+  const [showToast,  setShowToast]  = useState(false);
 
-  const handleSubmit = () => {
-    setRedirecting(true);
-    const text = selected?.comment || "";
-    // Pre-fill Google review box with selected comment
-    const url = text
-      ? `${GOOGLE_REVIEW_URL}`
-      : GOOGLE_REVIEW_URL;
+  const handleSubmit = async () => {
+    setBtnState("copying");
+
+    // 1. Copy selected comment to clipboard
+    if (selected?.comment) {
+      try {
+        await navigator.clipboard.writeText(selected.comment);
+      } catch {
+        // Clipboard blocked (rare on mobile) — still proceed
+      }
+      // Show the "copied!" toast overlay
+      setShowToast(true);
+    }
+
+    // 2. Short pause so user sees the feedback, then open Google
     setTimeout(() => {
-      window.open(url, "_blank", "noopener,noreferrer");
-      setRedirecting(false);
-    }, 600);
+      setBtnState("opening");
+      window.open(GOOGLE_REVIEW_URL, "_blank", "noopener,noreferrer");
+      // Reset after redirect
+      setTimeout(() => {
+        setShowToast(false);
+        setBtnState("idle");
+      }, 1500);
+    }, selected?.comment ? 1200 : 300);
   };
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-      className="w-full max-w-sm">
+      className="w-full max-w-sm relative">
+
+      {/* ── Clipboard toast overlay ── */}
+      <AnimatePresence>
+        {showToast && (
+          <motion.div
+            initial={{ opacity: 0, y: -12, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0,   scale: 1    }}
+            exit={{    opacity: 0, y: -8,   scale: 0.97 }}
+            transition={{ type: "spring", stiffness: 400, damping: 28 }}
+            className="absolute -top-16 left-0 right-0 z-20 flex justify-center"
+          >
+            <div
+              className="flex items-center gap-2.5 px-4 py-3 rounded-2xl text-sm font-semibold shadow-2xl"
+              style={{
+                background: "linear-gradient(135deg,rgba(30,20,5,0.97),rgba(45,28,6,0.98))",
+                border: "1px solid rgba(201,146,42,0.55)",
+                color: "#f5efe6",
+                backdropFilter: "blur(16px)",
+                boxShadow: "0 8px 32px rgba(0,0,0,0.6), 0 0 0 1px rgba(201,146,42,0.15)",
+              }}
+            >
+              <motion.div
+                initial={{ scale: 0 }} animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 20, delay: 0.05 }}>
+                <ClipboardCheck size={16} style={{ color: "#c9922a" }} />
+              </motion.div>
+              <span>Review copied! ✨ Just paste it on Google.</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="text-center mb-6">
         <div className="text-5xl mb-2">🌟</div>
         <h2 className="text-xl font-bold text-[#f5efe6]"
@@ -80,7 +127,7 @@ function PositiveFlow({ rating, templates, loading, onBack }) {
           {STAR_LABELS[rating]}! Thank you
         </h2>
         <p className="text-[#a89070] text-sm mt-1">
-          Share your experience on Google — it helps us a lot!
+          Pick a review below — we'll copy it for you!
         </p>
       </div>
 
@@ -113,7 +160,7 @@ function PositiveFlow({ rating, templates, loading, onBack }) {
               <div className="flex items-start gap-2">
                 <div className="w-4 h-4 rounded-full border mt-0.5 flex-shrink-0 flex items-center justify-center"
                   style={{ borderColor: selected?.id === tpl.id ? "#c9922a" : "rgba(255,255,255,0.2)",
-                           background: selected?.id === tpl.id ? "#c9922a" : "transparent" }}>
+                           background:   selected?.id === tpl.id ? "#c9922a" : "transparent" }}>
                   {selected?.id === tpl.id && <Check size={10} className="text-white" />}
                 </div>
                 <span>"{tpl.comment}"</span>
@@ -128,13 +175,45 @@ function PositiveFlow({ rating, templates, loading, onBack }) {
         </div>
       )}
 
-      <motion.button whileTap={{ scale: 0.97 }} onClick={handleSubmit} disabled={redirecting}
-        className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-bold text-white text-base"
-        style={{ background: "linear-gradient(135deg,#d4622a,#f08050)",
-                 boxShadow: "0 6px 24px rgba(212,98,42,0.45)" }}>
-        {redirecting
-          ? <><Loader2 size={18} className="animate-spin" /> Opening Google...</>
-          : <><ExternalLink size={18} /> Write on Google <ChevronRight size={18} /></>}
+      {/* Helper hint — only shown when something is selected */}
+      <AnimatePresence>
+        {selected && btnState === "idle" && (
+          <motion.p
+            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="text-[11px] text-center mb-3 overflow-hidden"
+            style={{ color: "#7c4a1e" }}>
+            Selected review will be auto-copied to your clipboard 📋
+          </motion.p>
+        )}
+      </AnimatePresence>
+
+      <motion.button
+        whileTap={{ scale: 0.97 }}
+        onClick={handleSubmit}
+        disabled={btnState !== "idle"}
+        className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-bold text-white text-base transition-all"
+        style={{
+          background: btnState === "copying"
+            ? "linear-gradient(135deg,#c9922a,#e8b84b)"
+            : btnState === "opening"
+            ? "linear-gradient(135deg,#3a6b46,#5a9c6a)"
+            : "linear-gradient(135deg,#d4622a,#f08050)",
+          boxShadow: "0 6px 24px rgba(212,98,42,0.45)",
+          transition: "background 0.3s ease",
+        }}>
+        {btnState === "copying" && (
+          <><ClipboardCheck size={18} className="animate-pulse" /> Copying review...</>
+        )}
+        {btnState === "opening" && (
+          <><ExternalLink size={18} /> Opening Google...</>
+        )}
+        {btnState === "idle" && (
+          <>{selected
+            ? <><ClipboardCheck size={18} /> Copy & Write on Google</>
+            : <><ExternalLink size={18} /> Write on Google</>
+          } <ChevronRight size={18} /></>
+        )}
       </motion.button>
 
       <button onClick={onBack}
