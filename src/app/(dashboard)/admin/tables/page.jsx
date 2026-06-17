@@ -9,7 +9,7 @@ import { tablesService } from "@/services/tables.service";
 import { toast } from "react-toastify";
 import {
   QrCode, RefreshCw, Plus, Edit, Trash2,
-  Printer, Loader2, LogOut, Users,
+  Printer, Loader2, LogOut,
 } from "lucide-react";
 
 const STATUS_COLORS = {
@@ -40,15 +40,22 @@ export default function TablesPage() {
   useEffect(() => { fetchTables(); }, [fetchTables]);
 
   const openDrawer = (table = null, editing = false, type = "table") => {
-    setSelectedTable(table); setIsEditing(editing || !table); setDrawerType(type); setDrawerOpen(true);
+    setSelectedTable(table);
+    setIsEditing(editing || !table);
+    setDrawerType(type);
+    setDrawerOpen(true);
   };
 
-  /* â”€â”€ Save table â”€â”€ */
+  /* Save table */
   const saveTable = async (e) => {
     e.preventDefault();
     setSaving(true);
     const fd   = new FormData(e.target);
-    const data = { number: Number(fd.get("number")), capacity: Number(fd.get("capacity")), area: fd.get("area") };
+    const data = {
+      number:   Number(fd.get("number")),
+      capacity: Number(fd.get("capacity")),
+      area:     fd.get("area"),
+    };
     try {
       if (selectedTable) {
         const updated = await tablesService.update(selectedTable.id, data);
@@ -60,11 +67,14 @@ export default function TablesPage() {
         await fetchTables();
       }
       setDrawerOpen(false);
-    } catch (err) { toast.error(err.response?.data?.message || "Save failed"); }
-    finally { setSaving(false); }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Save failed");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  /* â”€â”€ Link QR â”€â”€ */
+  /* Link QR */
   const linkQr = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -74,11 +84,14 @@ export default function TablesPage() {
       toast.success("QR code linked");
       await fetchTables();
       setDrawerOpen(false);
-    } catch (err) { toast.error(err.response?.data?.message || "Link failed"); }
-    finally { setSaving(false); }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Link failed");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  /* â”€â”€ Delete table â”€â”€ */
+  /* Delete table */
   const handleDelete = async () => {
     const id = confirm.id;
     setConfirm({ open: false, id: null, type: "" });
@@ -87,21 +100,26 @@ export default function TablesPage() {
       setTables(prev => prev.filter(t => t.id !== id));
       toast.success("Table deleted");
       setDrawerOpen(false);
-    } catch (err) { toast.error(err.response?.data?.message || "Delete failed"); }
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Delete failed");
+    }
   };
 
-  /* â”€â”€ Regenerate QR â”€â”€ */
+  /* Regenerate QR */
   const handleRegenQr = async (id) => {
     setRegen(id);
     try {
       const result = await tablesService.regenerateQr(id);
       setTables(prev => prev.map(t => t.id === id ? { ...t, ...result } : t));
       toast.success("QR code regenerated");
-    } catch { toast.error("Regenerate failed"); }
-    finally { setRegen(null); }
+    } catch {
+      toast.error("Regenerate failed");
+    } finally {
+      setRegen(null);
+    }
   };
 
-  /* â”€â”€ Clear Table (checkout) â€” admin resets session â”€â”€ */
+  /* Clear Table — admin resets session */
   const handleClearTable = async (id) => {
     setClearingId(id);
     try {
@@ -109,11 +127,10 @@ export default function TablesPage() {
       setTables(prev => prev.map(t =>
         t.id === id ? { ...t, status: "FREE", sessionId: null } : t
       ));
-      // Update drawer if open on this table
       if (selectedTable?.id === id) {
         setSelectedTable(prev => ({ ...prev, status: "FREE", sessionId: null }));
       }
-      toast.success("Table cleared â€” guest checked out");
+      toast.success("Table cleared — guest checked out");
     } catch (err) {
       toast.error(err.response?.data?.message || "Clear table failed");
     } finally {
@@ -121,7 +138,7 @@ export default function TablesPage() {
     }
   };
 
-  /* â”€â”€ Table columns â”€â”€ */
+  /* Table columns */
   const columns = [
     { key: "number",   label: "Table",    render: (v) => <span className="font-semibold text-xs">Table {v}</span> },
     { key: "capacity", label: "Capacity", render: (v) => `${v} persons` },
@@ -141,11 +158,11 @@ export default function TablesPage() {
 
   const actions = (table) => (
     <div className="flex gap-1">
-      <button onClick={e => { e.stopPropagation(); openDrawer(table, true); }}
+      <button
+        onClick={e => { e.stopPropagation(); openDrawer(table, true); }}
         className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-sm" title="Edit">
         <Edit className="w-3.5 h-3.5 text-blue-600" />
       </button>
-      {/* Clear Table â€” only shown when OCCUPIED */}
       {table.status === "OCCUPIED" && (
         <button
           onClick={e => { e.stopPropagation(); handleClearTable(table.id); }}
@@ -158,14 +175,15 @@ export default function TablesPage() {
           }
         </button>
       )}
-      <button onClick={e => { e.stopPropagation(); setConfirm({ open: true, id: table.id, type: "delete" }); }}
+      <button
+        onClick={e => { e.stopPropagation(); setConfirm({ open: true, id: table.id, type: "delete" }); }}
         className="p-1 hover:bg-red-50 rounded-sm" title="Delete">
         <Trash2 className="w-3.5 h-3.5 text-red-500" />
       </button>
     </div>
   );
 
-  /* â”€â”€ QR grid â”€â”€ */
+  /* QR grid */
   const qrGridContent = (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       {tables.map(table => (
@@ -184,25 +202,30 @@ export default function TablesPage() {
             }
           </div>
 
-          {/* Clear Table button â€” only when occupied */}
+          {/* Clear Table button — only when occupied */}
           {table.status === "OCCUPIED" && (
             <button
               onClick={() => handleClearTable(table.id)}
               disabled={clearingId === table.id}
               className="w-full mb-1.5 text-[10px] bg-amber-50 hover:bg-amber-100 dark:bg-amber-900/20 dark:hover:bg-amber-900/30 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/30 px-1.5 py-1 rounded-sm flex items-center justify-center gap-1 font-semibold transition-colors">
               {clearingId === table.id
-                ? <><Loader2 className="w-3 h-3 animate-spin" /> Clearingâ€¦</>
+                ? <><Loader2 className="w-3 h-3 animate-spin" /> Clearing...</>
                 : <><LogOut className="w-3 h-3" /> Clear Table</>
               }
             </button>
           )}
 
           <div className="flex gap-1.5 w-full">
-            <button onClick={() => handleRegenQr(table.id)} disabled={regen === table.id}
+            <button
+              onClick={() => handleRegenQr(table.id)}
+              disabled={regen === table.id}
               className="flex-1 text-[10px] bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 px-1.5 py-1 rounded-sm flex items-center justify-center gap-1 font-semibold">
               {regen === table.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />} Regen
             </button>
-            <a href={tablesService.downloadQrPdf(table.id)} target="_blank" rel="noreferrer"
+            <a
+              href={tablesService.downloadQrPdf(table.id)}
+              target="_blank"
+              rel="noreferrer"
               className="flex-1 text-[10px] bg-amber-600 hover:bg-amber-700 text-white px-1.5 py-1 rounded-sm flex items-center justify-center gap-1 font-semibold">
               <Printer className="w-3 h-3" /> PDF
             </a>
@@ -221,17 +244,18 @@ export default function TablesPage() {
     </div>
   );
 
-  /* â”€â”€ Render â”€â”€ */
   return (
     <div>
       <div className="flex justify-between items-center mb-2">
         <h1 className="text-lg font-bold text-gray-900 dark:text-white">Tables & QR Codes</h1>
         <div className="flex gap-2">
-          <button onClick={() => openDrawer(null, true, "add_qr")}
+          <button
+            onClick={() => openDrawer(null, true, "add_qr")}
             className="bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 px-2.5 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-1 hover:bg-gray-200 dark:hover:bg-gray-700 transition-all">
             <QrCode className="w-3.5 h-3.5" /> Link QR
           </button>
-          <button onClick={() => openDrawer(null, true, "table")}
+          <button
+            onClick={() => openDrawer(null, true, "table")}
             className="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1.5 rounded-sm text-xs font-semibold flex items-center gap-1 shadow-sm transition-colors">
             <Plus className="w-3.5 h-3.5" /> New Table
           </button>
@@ -240,20 +264,20 @@ export default function TablesPage() {
 
       <Tabs
         tabs={[
-          { id:"tables", label:"Table List",  content: tableListContent },
-          { id:"qrs",    label:"QR Codes",    content: qrGridContent   },
+          { id: "tables", label: "Table List", content: tableListContent },
+          { id: "qrs",    label: "QR Codes",   content: qrGridContent   },
         ]}
         defaultTab="tables"
       />
 
-      {/* â”€â”€ Drawer â”€â”€ */}
+      {/* Drawer */}
       <Drawer
         isOpen={drawerOpen}
         onClose={() => setDrawerOpen(false)}
         title={
-          drawerType === "add_qr"  ? "Link QR Code"   :
-          !selectedTable           ? "Add New Table"  :
-          isEditing                ? "Edit Table"     :
+          drawerType === "add_qr" ? "Link QR Code"  :
+          !selectedTable          ? "Add New Table" :
+          isEditing               ? "Edit Table"    :
           `Table ${selectedTable?.number} Details`
         }
       >
@@ -279,7 +303,7 @@ export default function TablesPage() {
               </button>
               <button type="submit" disabled={saving}
                 className="px-3 py-1.5 font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-sm">
-                {saving ? "Linkingâ€¦" : "Link QR"}
+                {saving ? "Linking..." : "Link QR"}
               </button>
             </div>
           </form>
@@ -304,7 +328,7 @@ export default function TablesPage() {
               <label className="block font-medium text-gray-700 dark:text-gray-300 mb-1">Area</label>
               <select name="area" defaultValue={selectedTable?.area || "INDOOR"}
                 className="w-full p-2 border border-gray-300 dark:border-gray-600 rounded-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none">
-                {["INDOOR","OUTDOOR","WINDOW","TERRACE","PRIVATE"].map(a =>
+                {["INDOOR", "OUTDOOR", "WINDOW", "TERRACE", "PRIVATE"].map(a =>
                   <option key={a} value={a}>{a}</option>
                 )}
               </select>
@@ -317,7 +341,7 @@ export default function TablesPage() {
               <button type="submit" disabled={saving}
                 className="px-3 py-1.5 font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-sm flex items-center gap-1">
                 {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                {saving ? "Savingâ€¦" : "Save Table"}
+                {saving ? "Saving..." : "Save Table"}
               </button>
             </div>
           </form>
@@ -330,7 +354,7 @@ export default function TablesPage() {
             <div className="flex justify-between items-center bg-gray-50 dark:bg-gray-900/60 p-3 rounded-sm border border-gray-200 dark:border-gray-800">
               <div>
                 <h3 className="text-sm font-bold text-gray-900 dark:text-white">Table {selectedTable.number}</h3>
-                <p className="text-gray-500 mt-0.5">{selectedTable.area} Â· {selectedTable.capacity} Persons</p>
+                <p className="text-gray-500 mt-0.5">{selectedTable.area} · {selectedTable.capacity} Persons</p>
               </div>
               <span className={`px-2 py-0.5 rounded-sm text-[10px] uppercase font-bold border ${STATUS_COLORS[selectedTable.status]}`}>
                 {selectedTable.status}
@@ -344,11 +368,11 @@ export default function TablesPage() {
                   Active Guest Session
                 </p>
                 <p className="text-gray-500 text-[10px]">
-                  Session ID: <span className="font-mono">{selectedTable.sessionId?.slice(0, 16)}â€¦</span>
+                  Session ID: <span className="font-mono">{selectedTable.sessionId?.slice(0, 16)}...</span>
                 </p>
                 {selectedTable.sessionAt && (
                   <p className="text-gray-500 text-[10px] mt-0.5">
-                    Checked in: {new Date(selectedTable.sessionAt).toLocaleTimeString("en-IN", { hour:"2-digit", minute:"2-digit" })}
+                    Checked in: {new Date(selectedTable.sessionAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}
                   </p>
                 )}
               </div>
@@ -363,24 +387,26 @@ export default function TablesPage() {
 
             {/* Actions */}
             <div className="space-y-2">
-              {/* Clear Table â€” only when occupied */}
+              {/* Clear Table — only when occupied */}
               {selectedTable.status === "OCCUPIED" && (
                 <button
                   onClick={() => handleClearTable(selectedTable.id)}
                   disabled={clearingId === selectedTable.id}
                   className="w-full py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-sm font-semibold flex items-center justify-center gap-1.5 text-xs transition-colors disabled:opacity-60">
                   {clearingId === selectedTable.id
-                    ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Clearing tableâ€¦</>
+                    ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Clearing table...</>
                     : <><LogOut className="w-3.5 h-3.5" /> Clear Table (Check-Out Guest)</>
                   }
                 </button>
               )}
               <div className="flex gap-2">
-                <button onClick={() => openDrawer(selectedTable, true)}
+                <button
+                  onClick={() => openDrawer(selectedTable, true)}
                   className="flex-1 border border-gray-300 dark:border-gray-600 py-1.5 rounded-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center justify-center gap-1">
                   <Edit className="w-3.5 h-3.5" /> Edit
                 </button>
-                <button onClick={() => setConfirm({ open: true, id: selectedTable.id, type: "delete" })}
+                <button
+                  onClick={() => setConfirm({ open: true, id: selectedTable.id, type: "delete" })}
                   className="px-4 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-sm font-semibold flex items-center gap-1">
                   <Trash2 className="w-3.5 h-3.5" /> Delete
                 </button>
@@ -401,4 +427,3 @@ export default function TablesPage() {
     </div>
   );
 }
-
