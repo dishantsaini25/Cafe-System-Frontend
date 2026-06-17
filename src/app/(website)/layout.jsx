@@ -31,7 +31,7 @@ const inter = Inter({
 export default function WebsiteLayout({ children }) {
   const pathname = usePathname();
   // Hide navbar on pages that have their own full-screen header
-  const hideNavbar = pathname === "/menu" || pathname?.startsWith("/track/");
+  const hideNavbar = pathname === "/menu" || pathname?.startsWith("/track/") || pathname === "/feedback";
 
   return (
     <SmoothScroll>

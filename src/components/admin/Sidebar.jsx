@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, ShoppingCart, UtensilsCrossed, Table2,
   ReceiptText, FileText, Users, ChefHat, BarChart3, Printer,
-  BellRing, Settings, ShieldCheck, LogOut, Loader2,
+  BellRing, Settings, ShieldCheck, LogOut, Loader2, Star,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useState } from "react";
@@ -82,6 +82,12 @@ const NAV_ITEMS = [
     href: "/admin/notifications",
     icon: BellRing,
     permission: { module: "NOTIFICATIONS", action: "VIEW" },
+  },
+  {
+    name: "Reviews",
+    href: "/admin/reviews",
+    icon: Star,
+    permission: { module: "SETTINGS", action: "VIEW" },
   },
   {
     name: "Settings",
