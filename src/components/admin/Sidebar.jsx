@@ -87,7 +87,7 @@ const NAV_ITEMS = [
     name: "Reviews",
     href: "/admin/reviews",
     icon: Star,
-    permission: { module: "SETTINGS", action: "VIEW" },
+    permission: { module: "REVIEWS", action: "VIEW" },
   },
   {
     name: "Settings",

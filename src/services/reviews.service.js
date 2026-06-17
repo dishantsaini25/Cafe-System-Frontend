@@ -1,10 +1,14 @@
 import api from "@/lib/axios";
 import axios from "axios";
 
-const BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1";
+const BASE = process.env.NEXT_PUBLIC_API_URL || "https://cafe-system-backend-9hw2.onrender.com/api/v1";
 
-// Public (unauthenticated) client
-const pub = axios.create({ baseURL: BASE, headers: { "Content-Type": "application/json" }, timeout: 15000 });
+// Public (unauthenticated) client — uses same base as authenticated api
+const pub = axios.create({
+  baseURL: BASE,
+  headers: { "Content-Type": "application/json" },
+  timeout: 35000,
+});
 
 export const reviewsPublicService = {
   /** GET /reviews/templates?rating=X */
