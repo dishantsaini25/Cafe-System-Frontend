@@ -29,7 +29,9 @@ import { io as socketIO } from "socket.io-client";
 import useCartStore from "@/store/cartStore";
 import CartDrawer from "@/components/website/CartDrawer";
 import GuestInfoForm from "@/components/website/GuestInfoForm";
+import UpsellPopup from "@/components/website/UpsellPopup";
 import { validateQr, checkInGuest, getPublicMenu } from "@/services/public.service";
+import { upsellPublicService } from "@/services/upsell.service";
 
 const FALLBACK = "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=400&q=70";
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1").replace("/api/v1", "");
@@ -121,17 +123,22 @@ function TableClearedScreen() {
 }
 
 /* ── Menu item card ── */
-function MenuCard({ item }) {
+function MenuCard({ item, onUpsell }) {
   const { addItem, items: cartItems } = useCartStore();
   const [added, setAdded] = useState(false);
   const [imgErr, setImgErr] = useState(false);
   const inCart = cartItems.find(c => c.id === item.id);
 
-  const handleAdd = () => {
+  const handleAdd = async () => {
     addItem({ id:item.id, name:item.name, price:Number(item.price), image:item.imageUrl||FALLBACK, note:"" });
     setAdded(true);
     toast.success(`${item.name} added`, { duration:1500 });
     setTimeout(() => setAdded(false), 1500);
+    // Fetch upsell suggestion in background — fire and forget
+    if (onUpsell) {
+      const suggestion = await upsellPublicService.getSuggestion(item.id);
+      if (suggestion?.suggestedItem) onUpsell(suggestion, item);
+    }
   };
 
   const tags = Array.isArray(item.tags) ? item.tags.slice(0,1) : [];
@@ -220,6 +227,32 @@ function MenuPageInner() {
   const [search,      setSearch]      = useState("");
   const [showSearch,  setShowSearch]  = useState(false);
   const socketRef = useRef(null);
+
+  // ── Upsell popup state ──
+  const [upsellSuggestion, setUpsellSuggestion] = useState(null); // { suggestedItem, message }
+  const upsellTimerRef = useRef(null);
+
+  const handleUpsell = (suggestion) => {
+    // Clear any existing popup timer
+    if (upsellTimerRef.current) clearTimeout(upsellTimerRef.current);
+    setUpsellSuggestion(suggestion);
+    // Auto-dismiss after 8 seconds
+    upsellTimerRef.current = setTimeout(() => setUpsellSuggestion(null), 8000);
+  };
+
+  const handleUpsellAdd = () => {
+    if (!upsellSuggestion?.suggestedItem) return;
+    const s = upsellSuggestion.suggestedItem;
+    const { addItem } = useCartStore.getState();
+    addItem({ id: s.id, name: s.name, price: Number(s.price), image: s.imageUrl || "", note: "" });
+    toast.success(`${s.name} added!`, { duration: 1500 });
+    setUpsellSuggestion(null);
+  };
+
+  const handleUpsellDismiss = () => {
+    if (upsellTimerRef.current) clearTimeout(upsellTimerRef.current);
+    setUpsellSuggestion(null);
+  };
 
   /* ── Fetch menu ── */
   const fetchMenu = useCallback(async () => {
@@ -412,6 +445,13 @@ function MenuPageInner() {
     <div className="flex flex-col min-h-screen" style={{ background:"#0a0603" }}>
       <CartDrawer />
 
+      {/* Upsell popup */}
+      <UpsellPopup
+        suggestion={upsellSuggestion}
+        onAdd={handleUpsellAdd}
+        onDismiss={handleUpsellDismiss}
+      />
+
       {/* Top bar */}
       <div className="sticky top-0 z-40"
         style={{ background:"rgba(10,6,3,0.97)", backdropFilter:"blur(20px)", borderBottom:"1px solid rgba(201,146,42,0.1)" }}>
@@ -523,7 +563,7 @@ function MenuPageInner() {
                   initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
                   transition={{ duration:0.2 }}
                   className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {filteredItems.map(item => <MenuCard key={item.id} item={item} />)}
+                  {filteredItems.map(item => <MenuCard key={item.id} item={item} onUpsell={handleUpsell} />)}
                 </motion.div>
               )
             }
