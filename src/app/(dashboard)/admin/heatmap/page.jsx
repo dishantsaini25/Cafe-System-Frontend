@@ -7,8 +7,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { tablesService } from "@/services/tables.service";
-import { ordersService }  from "@/services/orders.service";
-import { billingService } from "@/services/billing.service";
 import Drawer from "@/components/ui/Drawer";
 import { toast } from "react-toastify";
 import {
@@ -140,8 +138,7 @@ function TableCard({ table, onClick, justUpdated }) {
 
 // ── Table Detail Drawer ───────────────────────────────────────────────────────
 function TableDetailDrawer({ table, open, onClose, onTableUpdated }) {
-  const [clearing,  setClearing]  = useState(false);
-  const [billing,   setBilling]   = useState(false);
+  const [clearing, setClearing] = useState(false);
   const order = table?.orders?.[0];
   const cfg   = STATUS[table?.status] || STATUS.FREE;
 
@@ -299,7 +296,7 @@ export default function HeatmapPage() {
     socket.on("order:new",       () => fetchTables());
 
     return () => { socket.disconnect(); };
-  }, [token, fetchTables]);
+  }, [fetchTables]); // no token dep — read fresh from cookie inside effect
 
   // ── Polling fallback every 30s ───────────────────────────────────────────────
   useEffect(() => {
