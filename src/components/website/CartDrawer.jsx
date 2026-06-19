@@ -4,11 +4,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   X, Plus, Minus, Trash2, ShoppingBag, ChevronRight,
   Loader2, CheckCircle2, AlertTriangle, ExternalLink,
+  Share2, Download, Instagram,
 } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
 import useCartStore from "@/store/cartStore";
 import { placePublicOrder } from "@/services/public.service";
+import { generateVibeCard } from "@/components/website/VibeCard";
 
 export default function CartDrawer() {
   const {
@@ -23,6 +25,10 @@ export default function CartDrawer() {
   const [confirming, setConfirming] = useState(false);
   const [confirmed,  setConfirmed]  = useState(false);
   const [orderData,  setOrderData]  = useState(null);
+  const [sharingVibe, setSharingVibe] = useState(false);
+
+  // Snapshot items before clearCart (needed for vibe card after order placed)
+  const [orderedItems, setOrderedItems] = useState([]);
 
   const totalPrice = items.reduce((s, i) => s + Number(i.price) * i.quantity, 0);
   const totalItems = items.reduce((s, i) => s + i.quantity, 0);
@@ -42,6 +48,8 @@ export default function CartDrawer() {
   const handleConfirm = async () => {
     setConfirming(false);
     setPlacing(true);
+    // Snapshot items before cart is cleared
+    const snapshot = items.map(i => ({ name: i.name, quantity: i.quantity }));
     try {
       const order = await placePublicOrder({
         tableId,
@@ -60,6 +68,7 @@ export default function CartDrawer() {
 
       setLastOrder(order);
       setOrderData(order);
+      setOrderedItems(snapshot);
       setConfirmed(true);
       clearCart();
 
@@ -72,6 +81,48 @@ export default function CartDrawer() {
       toast.error(msg);
     } finally {
       setPlacing(false);
+    }
+  };
+
+  /* ── Share Vibe Card ── */
+  const handleShareVibe = async () => {
+    if (!orderData) return;
+    setSharingVibe(true);
+    try {
+      const dataUrl = await generateVibeCard({
+        orderNumber:  orderData.orderNumber,
+        tableNumber:  orderData.tableNumber,
+        customerName: customerName || null,
+        items:        orderedItems,
+        total:        Number(orderData.total),
+      });
+
+      // Convert dataUrl → Blob
+      const res   = await fetch(dataUrl);
+      const blob  = await res.blob();
+      const file  = new File([blob], "beanstalk-vibe.png", { type: "image/png" });
+
+      // Try Web Share API first (works on mobile)
+      if (navigator.share && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files:  [file],
+          title:  "Chilling at Beanstalk Cat Café 🐱",
+          text:   `Just ordered at Beanstalk Cat Café, Jaipur! Order #${orderData.orderNumber} 🐾 #BeanstalkCafe`,
+        });
+      } else {
+        // Desktop fallback — download the image
+        const link    = document.createElement("a");
+        link.href     = dataUrl;
+        link.download = `beanstalk-vibe-${orderData.orderNumber}.png`;
+        link.click();
+        toast.success("Vibe card downloaded! Share it on Instagram 📸", { duration: 4000 });
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        toast.error("Could not generate vibe card");
+      }
+    } finally {
+      setSharingVibe(false);
     }
   };
 
@@ -117,7 +168,7 @@ export default function CartDrawer() {
               <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
                 <div className="w-10 h-1 rounded-full" style={{ background:"rgba(201,146,42,0.3)" }} />
               </div>
-              <DrawerBody {...{ confirmed, confirming, orderData, items, tableNumber, customerName, memberCount, totalItems, totalPrice, gst, grandTotal, placing, updateQuantity, removeItem, updateNote, handleClose, handlePlaceOrderClick, handleConfirm, setConfirming }} />
+              <DrawerBody {...{ confirmed, confirming, orderData, items, tableNumber, customerName, memberCount, totalItems, totalPrice, gst, grandTotal, placing, sharingVibe, updateQuantity, removeItem, updateNote, handleClose, handlePlaceOrderClick, handleConfirm, handleShareVibe, setConfirming }} />
             </motion.aside>
 
             {/* Desktop: right panel */}
@@ -130,7 +181,7 @@ export default function CartDrawer() {
                 borderLeft:"1px solid rgba(201,146,42,0.15)",
                 boxShadow:"-20px 0 60px rgba(0,0,0,0.6)",
               }}>
-              <DrawerBody {...{ confirmed, confirming, orderData, items, tableNumber, customerName, memberCount, totalItems, totalPrice, gst, grandTotal, placing, updateQuantity, removeItem, updateNote, handleClose, handlePlaceOrderClick, handleConfirm, setConfirming }} />
+              <DrawerBody {...{ confirmed, confirming, orderData, items, tableNumber, customerName, memberCount, totalItems, totalPrice, gst, grandTotal, placing, sharingVibe, updateQuantity, removeItem, updateNote, handleClose, handlePlaceOrderClick, handleConfirm, handleShareVibe, setConfirming }} />
             </motion.aside>
           </>
         )}
@@ -142,9 +193,9 @@ export default function CartDrawer() {
 /* ── Drawer body (shared) ──────────────────────────────────────────────────── */
 function DrawerBody({
   confirmed, confirming, orderData, items, tableNumber, customerName, memberCount,
-  totalItems, totalPrice, gst, grandTotal, placing,
+  totalItems, totalPrice, gst, grandTotal, placing, sharingVibe,
   updateQuantity, removeItem, updateNote,
-  handleClose, handlePlaceOrderClick, handleConfirm, setConfirming,
+  handleClose, handlePlaceOrderClick, handleConfirm, handleShareVibe, setConfirming,
 }) {
   return (
     <>
@@ -215,6 +266,29 @@ function DrawerBody({
             >
               Track My Order <ExternalLink size={15} />
             </Link>
+
+            {/* ── Instagram Share Vibe Button ── */}
+            <motion.button
+              whileTap={{ scale: 0.97 }}
+              onClick={handleShareVibe}
+              disabled={sharingVibe}
+              className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm mb-3 disabled:opacity-60"
+              style={{
+                background: sharingVibe
+                  ? "rgba(131,58,180,0.3)"
+                  : "linear-gradient(135deg,#833ab4,#fd1d1d,#fcb045)",
+                boxShadow: sharingVibe ? "none" : "0 4px 20px rgba(131,58,180,0.4)",
+                color: "white",
+              }}
+            >
+              {sharingVibe ? (
+                <><Loader2 size={16} className="animate-spin" /> Creating Vibe Card…</>
+              ) : (
+                <>
+                  <Share2 size={16} /> Share Your Vibe on Instagram ✨
+                </>
+              )}
+            </motion.button>
 
             <button onClick={handleClose}
               className="text-[#7c4a1e] text-sm hover:text-[#a89070] transition-colors">
